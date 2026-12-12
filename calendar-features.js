@@ -17,7 +17,7 @@ const plusDays=(d,n)=>new Date(d.getTime()+n*86400000);
 const dayKey=d=>d.toISOString().slice(0,10);
 const easterSunday=y=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k+700)%7,m=Math.floor((a+11*h+22*l)/451),q=h+l-7*m+114;return utc(y,Math.floor(q/31)-1,(q%31)+1)};
 const nth=(y,month,weekday,n)=>{const first=utc(y,month,1).getUTCDay();return utc(y,month,1+(7+weekday-first)%7+(n-1)*7)};
-const last=(y,month,weekday)=>{const lastDate=utc(y,month+1,0);return utc(y,month+1,lastDate.getUTCDate()-(7+lastDate.getUTCDay()-weekday)%7)};
+const last=(y,month,weekday)=>{const lastDate=utc(y,month+1,0);return utc(y,month,lastDate.getUTCDate()-(7+lastDate.getUTCDay()-weekday)%7)};
 const event=(day,kind,cs,en)=>({day:dayKey(day),kind,cs,en});
 const f=(y,m,d,kind,cs,en)=>event(utc(y,m-1,d),kind,cs,en);
 const cache=new Map();
@@ -45,7 +45,7 @@ a.push(event(nth(y,4,0,2),'cz-important','Den matek','Mother’s Day'));
 a.push(event(nth(y,5,0,3),'cz-important','Den otců','Father’s Day'));
 // US federal holidays; public holiday is always tagged on its actual date.
 add(1,1,'us-holiday','Nový rok','New Year’s Day');
-add(6,19,'us-holiday','Juneteenth – den osvobození','Juneteenth National Independence Day');
+if(y>=2021)add(6,19,'us-holiday','Juneteenth – den osvobození','Juneteenth National Independence Day');
 add(7,4,'us-holiday','Den nezávislosti USA','Independence Day');
 add(11,11,'us-holiday','Den veteránů USA','Veterans Day');
 add(12,25,'us-holiday','Vánoce','Christmas Day');
@@ -70,7 +70,7 @@ a.push(event(plusDays(nth(y,10,1,1),1),'us-important','Volební den USA','Electi
 if(y>=1900 && (y-2025)%4===0)add(1,20,'us-important','Inaugurace prezidenta USA','Inauguration Day');
 // Observed federal dates (when fixed-date US holidays fall on weekends).
 for(const [mo,da,cs,en] of [[1,1,'Nový rok (náhradní den)','New Year’s Day (observed)'],[6,19,'Juneteenth (náhradní den)','Juneteenth (observed)'],[7,4,'Den nezávislosti (náhradní den)','Independence Day (observed)'],[11,11,'Den veteránů (náhradní den)','Veterans Day (observed)'],[12,25,'Vánoce (náhradní den)','Christmas Day (observed)']]){
- const x=utc(y,mo-1,da);const wd=x.getUTCDay();if(wd===6)a.push(event(plusDays(x,-1),'us-holiday',cs,en));else if(wd===0)a.push(event(plusDays(x,1),'us-holiday',cs,en));
+ if(mo===6&&y<2021)continue;const x=utc(y,mo-1,da);const wd=x.getUTCDay();if(wd===6&&mo!==1)a.push(event(plusDays(x,-1),'us-holiday',cs,en));else if(wd===0)a.push(event(plusDays(x,1),'us-holiday',cs,en));
 }
 // In some years Jan 1 of the *following* year is observed on Dec 31 of this year.
 if(utc(y+1,0,1).getUTCDay()===6)a.push(event(utc(y,11,31),'us-holiday','Nový rok (náhradní den)','New Year’s Day (observed)'));
