@@ -45,6 +45,13 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 <link rel="stylesheet" href="calendar-features.css">
 <style id="dynamicPageRule"></style>
 <style>
+.photo-quality{margin:8px 0 11px;padding:8px 10px;border:1px solid #e1e6eb;border-radius:8px;background:#f8fafb;color:#536477;font-size:11px;line-height:1.45}
+.photo-quality[data-level="good"]{background:#f0f8f2;border-color:#cfe4d3;color:#296540}
+.photo-quality[data-level="fair"]{background:#fffaf0;border-color:#ecdfbc;color:#8a611a}
+.photo-quality[data-level="low"]{background:#fff4f2;border-color:#efd3ce;color:#a34135}
+.photo-quality strong{display:block;font-size:12px;font-weight:800;margin-bottom:2px}.photo-quality small{display:block;font-size:10px;opacity:.9}.photo-quality .dpi-details{margin-top:3px}
+</style>
+<style>
 .theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0 12px}.theme-card{display:flex;flex-direction:column;gap:5px;text-align:left;background:#fff;border:1px solid #dce3e9;border-radius:8px;padding:7px;min-width:0;color:#35495b;cursor:pointer}.theme-card:hover,.theme-card:focus-visible{border-color:#52728b}.theme-card[aria-pressed=true]{border:2px solid #274b65;padding:6px;box-shadow:0 0 0 1px #274b6520}.theme-preview{display:flex;align-items:center;justify-content:space-between;border-radius:4px;padding:5px 6px;min-height:29px;font-size:12px;line-height:1;font-weight:800;border:1px solid #9993}.theme-preview i{display:block;width:12px;height:12px;border-radius:50%;border:1px solid currentColor}.theme-name{font-size:10px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.theme-undo{width:100%;margin-bottom:9px}
 .sheet .photo-slot .photo-caption{z-index:2;max-width:calc(100% - 2.8cqi);text-align:right;line-height:1.3;overflow-wrap:anywhere;white-space:normal;text-shadow:none;color:var(--caption-fg,#fff)}
 .sheet .photo-slot .photo-caption[data-caption-mode="dark"],.sheet .photo-slot .photo-caption[data-caption-mode="light"]{background:var(--caption-bg);padding:.5cqi .8cqi;border-radius:.28cqi}
@@ -129,7 +136,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  </section>
  <aside class="sidebar right">
   <div class="sidebar-title"><h2>Fotografie</h2><span class="eyebrow">02 / OBSAH</span></div>
-  <section class="control-section"><h3>Fotografie na stránce</h3><div class="slots-list" id="slotList"></div><div class="field-head" id="activeSlotText">Vybraná fotografie 1</div><div class="extra-btns"><button class="btn sm" id="resetSlot">Vrátit ukázku</button><button class="btn sm" id="applyAll">Použít na všechny stránky</button></div></section>
+  <section class="control-section"><h3>Fotografie na stránce</h3><div class="slots-list" id="slotList"></div><div class="field-head" id="activeSlotText">Vybraná fotografie 1</div><div class="photo-quality" id="photoQuality" role="status" aria-live="polite"><strong id="dpiTitle">Rozlišení pro tisk</strong><small id="dpiDetails">Načítám fotografii…</small></div><div class="extra-btns"><button class="btn sm" id="resetSlot">Vrátit ukázku</button><button class="btn sm" id="applyAll">Použít na všechny stránky</button></div></section>
   <section class="control-section"><h3>Přidat obrázek</h3><div class="photo-drop" id="dropTarget" tabindex="0" role="button" aria-label="Nahrát nebo vložit obrázek"><span class="drop-symbol">▧</span><strong>Klikněte nebo sem přetáhněte fotku</strong><small>JPG, PNG, WEBP · nebo <b>Ctrl+V</b></small></div><input id="fileImage" type="file" accept="image/*" hidden><div class="extra-btns"><button class="btn sm full" id="pasteButton">▣ Vložit obrázek ze schránky</button></div><div class="divider-or">NEBO ODKAZ NA WEBU</div>
    <label class="field"><span>Adresa obrázku / stránky</span><div class="link-input-group"><input type="url" id="photoURL" placeholder="https://.../fotografie.jpg"><button class="btn primary" id="loadURL">Použít</button></div></label>
    <div class="photo-modes" id="photoModes"><button class="active" data-mode="image">Přímý obrázek</button><button data-mode="iframe">Iframe stránky</button></div>
@@ -247,6 +254,52 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   return `<article class="sheet style-${s.style} design-${s.calendarStyle} kind-${s.kind} orientation-${s.orientation}" style="${F.styleVars(s)}--page-ratio:${w/h};--paper-accent:${s.accent};--paper-ink:${s.ink};--paper-bg:${s.background};${paletteVars()}" data-page="${index}"><span class="hole-mark"></span><div class="sheet-inner"><section class="photos${photoClass}">${pics}</section><section class="calendar-panel">${heading}${s.kind==='monthly'?monthMarkup(index):weekMarkup(index)}${footer}</section></div></article>`;
  }
  function setupImages(root){root.querySelectorAll('img[data-fallback]').forEach(img=>{img.onerror=()=>{const f=img.dataset.fallback;if(f&&img.src!==f){img.onerror=null;img.src=f;}else img.closest('.photo-slot')?.classList.add('broken')};})}
+ // Effective print resolution: the image pixels divided by the physical size
+ // of the scaled image (including the portion outside a cover crop).
+ let qualityObserver=null,qualityFrame=0,qualityProbe=null;
+ function effectiveDPI(pxW,pxH,mmW,mmH,fit){
+  if(![pxW,pxH,mmW,mmH].every(v=>Number.isFinite(v)&&v>0))return null;
+  const dx=pxW*25.4/mmW,dy=pxH*25.4/mmH;
+  return fit==='contain'?Math.max(dx,dy):Math.min(dx,dy);
+ }
+ function qualityText(title,details,level='unknown'){
+  const box=$('photoQuality');if(box.dataset.level!==level)box.dataset.level=level;
+  if($('dpiTitle').textContent!==title)$('dpiTitle').textContent=title;
+  if($('dpiDetails').textContent!==details)$('dpiDetails').textContent=details;
+ }
+ function queueQuality(){cancelAnimationFrame(qualityFrame);qualityFrame=requestAnimationFrame(refreshPhotoQuality)}
+ function refreshPhotoQuality(){
+  const en=s.locale==='en-US',p=currentPhoto(),sheet=$('previewStage').querySelector('.sheet'),slot=sheet?.querySelector('.photo-slot[data-slot="'+s.slot+'"]');
+  if(!slot||!sheet)return;
+  if(p.mode==='iframe'){qualityText(en?'DPI unavailable':'DPI nelze ověřit',en?'External web iframe: use an image file or direct image URL.':'Externí webové iframe: použijte soubor nebo přímou adresu obrázku.');return}
+  let img=slot.querySelector('img');
+  // Sample iframe is printed as a regular image; measure its actual source.
+  if(p.mode==='sample-iframe'){
+   const src=validSrc(p.src);
+   if(!src){qualityText(en?'DPI unavailable':'DPI nelze ověřit',en?'Missing image.':'Chybí obrázek.');return}
+   if(!qualityProbe||qualityProbe.source!==src){const probe=new Image();qualityProbe={source:src,img:probe};probe.onload=queueQuality;probe.onerror=queueQuality;probe.src=src}
+   img=qualityProbe.img;
+  }
+  if(!img||!img.complete){qualityText(en?'Print resolution':'Rozlišení pro tisk',en?'Loading image…':'Načítám fotografii…');return}
+  if(!img.naturalWidth||!img.naturalHeight||img.getAttribute('src')===img.dataset.fallback){
+   qualityText(en?'DPI unavailable':'DPI nelze ověřit',en?'Original image failed to load; placeholder is not evaluated.':'Originál se nenačetl; náhradní obrázek nehodnotím.','low');return
+  }
+  const a=sheet.getBoundingClientRect(),b=slot.getBoundingClientRect(),[w,h]=sheetDims();
+  const mmW=w*b.width/a.width,mmH=h*b.height/a.height;
+  const dpi=effectiveDPI(img.naturalWidth,img.naturalHeight,mmW,mmH,p.fit||s.fit);
+  if(dpi===null){qualityText(en?'DPI unavailable':'DPI nelze ověřit',en?'Print size unavailable.':'Nelze určit rozměr při tisku.');return}
+  const n=Math.floor(dpi+1e-8),level=dpi>=300?'good':dpi>=200?'fair':'low';
+  const label=en?(level==='good'?'Meets 300 DPI':level==='fair'?'Below 300 DPI':'Low print resolution'):(level==='good'?'Splňuje 300 DPI':level==='fair'?'Méně než 300 DPI':'Nízké rozlišení pro tisk');
+  const dim=mm=>Number(mm.toFixed(1)).toLocaleString(en?'en-US':'cs-CZ');
+  qualityText(n+' DPI · '+label,img.naturalWidth+' × '+img.naturalHeight+' px · '+s.format+' · '+dim(mmW)+' × '+dim(mmH)+' mm '+(en?'photo area':'plocha fotografie'),level);
+ }
+ function watchPhotoQuality(stage){
+  if(qualityObserver)qualityObserver.disconnect();
+  if(typeof ResizeObserver!=='undefined'){qualityObserver=new ResizeObserver(queueQuality);const sheet=stage.querySelector('.sheet'),slot=sheet?.querySelector('.photo-slot[data-slot="'+s.slot+'"]');if(sheet)qualityObserver.observe(sheet);if(slot)qualityObserver.observe(slot)}
+  stage.querySelectorAll('.photo-slot img').forEach(img=>{img.addEventListener('load',queueQuality);img.addEventListener('error',queueQuality)});
+  qualityText(s.locale==='en-US'?'Print resolution':'Rozlišení pro tisk',s.locale==='en-US'?'Checking image…':'Kontroluji fotografii…');queueQuality();
+ }
+ window.addEventListener('resize',queueQuality);
  function render(){s.page=Math.min(Math.max(0,s.page),pagesCount()-1);s.slot=Math.min(Math.max(0,s.slot),s.style==='collage'?2:s.style==='split'&&s.kind==='weekly'?1:0);
   const [w,h]=sheetDims();const stage=$('previewStage');stage.innerHTML=sheetHTML(s.page);stage.style.setProperty('--page-ratio',String(w/h));stage.querySelector('.sheet').style.setProperty('--screen-max',w>=h?'820px':'600px');setupImages(stage);
   document.querySelectorAll('.style-option').forEach(el=>el.classList.toggle('active',el.dataset.style===s.style));document.querySelectorAll('#kindSeg button').forEach(el=>el.classList.toggle('active',el.dataset.kind===s.kind));document.querySelectorAll('#orientationSeg button').forEach(el=>el.classList.toggle('active',el.dataset.o===s.orientation));
@@ -256,7 +309,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   $('slotList').innerHTML=Array.from({length:n},(_,i)=>{const p=getPhoto(s.page,i),fall=p.fallback||fallbackImage(p.caption,i);return `<button class="slot-choice ${i===s.slot?'selected':''}" data-slot="${i}" title="Vybrat obrázek ${i+1}" style="background-image:url('${fall}');background-size:cover;background-position:center">${imgHTML(p.src,fall)}<span>${i+1}</span></button>`}).join('');setupImages($('slotList'));
   const p=currentPhoto();$('activeSlotText').textContent=`Vybraná fotografie ${s.slot+1}`;$('cityCaption').value=p.caption||'';$('photoURL').value=p.src?.startsWith('data:')?'':(p.src||'');$('fitInput').value=p.fit||'cover';$('posX').value=String(p.x??50);$('posY').value=String(p.y??50);$('photoModes').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.mode===remoteMode));
   $('googleImages').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent((p.caption||'USA')+' skyline city photo');
-  $('previewCaption').textContent=s.locale==='en-US'?`${pagesCount()} pages · ${w} × ${h} mm · Click a photo to select it, or a date to add a note.`:`${pagesCount()} stran · ${w} × ${h} mm · Kliknutím na fotografii vyberete její pozici, kliknutím na den vložíte poznámku.`;F.localizeUI(s);syncThemeControls();
+  $('previewCaption').textContent=s.locale==='en-US'?`${pagesCount()} pages · ${w} × ${h} mm · Click a photo to select it, or a date to add a note.`:`${pagesCount()} stran · ${w} × ${h} mm · Kliknutím na fotografii vyberete její pozici, kliknutím na den vložíte poznámku.`;F.localizeUI(s);syncThemeControls();watchPhotoQuality(stage);
  }
  function renderControls(){for(const [id,val] of [['yearInput',s.year],['formatInput',s.format],['titleInput',s.title],['subtitleInput',s.subtitle],['accentInput',s.accent],['inkInput',s.ink],['backgroundInput',s.background],['weekendInput',s.weekend],['captionInput',s.caption],['showOtherInput',s.showOther],['showFooterInput',s.footer],['fontFamilyInput',s.fontFamily],['fontSizeInput',s.fontSize],['nameFontSizeInput',s.nameFontSize],['holidayFontSizeInput',s.holidayFontSize],['importantFontSizeInput',s.importantFontSize],['noteFontSizeInput',s.noteFontSize],['gridLinesInput',s.gridLines],['czNamesInput',s.czNames],['usNamesInput',s.usNames],['czHolidaysInput',s.czHolidays],['usHolidaysInput',s.usHolidays],['czImportantInput',s.czImportant],['usImportantInput',s.usImportant]]){const el=$(id);if(el.type==='checkbox')el.checked=!!val;else el.value=val;}F.localizeUI(s);}
  function update(k,v,full=false){s[k]=v;if(full){s.page=0;s.slot=0;$('pageSelector').dataset.cache=''}render();scheduleSave()}
