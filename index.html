@@ -140,12 +140,27 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   <section class="control-section"><h3>O kalendáři</h3><p class="note-explain">Měsíční kalendář vytváří 12 stran. Týdenní kalendář vytváří 52 nebo 53 stran podle roku. Náhledy amerických měst pocházejí z Wikimedia Commons. Ukázky vyžadují internet; vlastní vložené fotografie zůstávají uložené v projektu.</p><p class="copyright">Při veřejném nebo komerčním tisku zkontrolujte licenci konkrétní fotografie a případné povinné uvedení autora. <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></p></section>
  </aside>
 </main>
+<dialog id="pdfOptions" style="border:1px solid #dce3e9;border-radius:16px;padding:24px;width:min(460px,90vw);color:#17263b;box-shadow:0 12px 50px #0004">
+<h2 id="pdfOptionTitle" style="margin:0 0 12px;font-size:21px"></h2>
+<p id="pdfOptionHelp" class="note-explain"></p>
+<label class="checkline"><input type="radio" name="pdfColor" value="rgb" checked><span id="pdfRGBLabel"></span></label>
+<label class="checkline"><input type="radio" name="pdfColor" value="cmyk"><span id="pdfCMYKLabel"></span></label>
+<p id="pdfCMYKInfo" class="hint" hidden></p>
+<div class="extra-btns"><button type="button" class="btn primary" id="pdfContinue"></button><button type="button" class="btn" id="pdfClose"></button></div>
+<hr style="border:0;border-top:1px solid #e7e9ee;margin:18px 0">
+<h3 id="pdfConvertTitle" style="font-size:14px;margin:0 0 8px"></h3>
+<p id="pdfConvertHelp" class="hint"></p>
+<label class="field"><span id="pdfFileLabel"></span><input id="cmykFile" type="file" accept=".pdf,application/pdf"></label>
+<label class="field"><span id="pdfICCLabel"></span><input id="cmykICC" type="file" accept=".icc,.icm"></label>
+<button type="button" class="btn primary" id="cmykConvert"></button>
+<p id="cmykStatus" role="status" aria-live="polite" class="hint"></p>
+</dialog><style>#pdfOptions::backdrop{background:#1c2f439e}@media print{#pdfOptions{display:none!important}}</style>
 <div id="printRoot" class="print-only"></div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <div class="modal-backdrop" id="noteBackdrop"><div class="modal" role="dialog" aria-modal="true"><div class="eyebrow">POZNÁMKA V KALENDÁŘI</div><h2 id="noteTitle">Den</h2><div id="noteEvents" hidden></div><p>Text se zobrazí v daném dni i v exportovaném PDF.</p><textarea id="noteArea" placeholder="Napište poznámku…" maxlength="260"></textarea><div class="modal-actions"><button class="btn" id="noteCancel">Zrušit</button><button class="btn primary" id="noteSave">Uložit poznámku</button></div></div></div>
 <input id="importFile" type="file" accept="application/json,.json" hidden>
 <script src="data/cz-names.js"></script>
-<script src="calendar-features.js"></script>
+<script src="calendar-features.js?v=20261212-holidays2"></script>
 <script>
 (()=>{'use strict';
  const F=window.CalendarFeatures;
@@ -300,7 +315,35 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  for(const name of ['dragenter','dragover'])$('dropTarget').addEventListener(name,e=>{e.preventDefault();$('dropTarget').classList.add('dragover')});for(const name of ['dragleave','drop'])$('dropTarget').addEventListener(name,e=>{e.preventDefault();$('dropTarget').classList.remove('dragover')});$('dropTarget').addEventListener('drop',e=>{const file=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(file)loadFile(file);else{const url=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(url){$('photoURL').value=url;loadRemote()}}});
  document.addEventListener('paste',e=>{const items=e.clipboardData?.items;if(!items)return;for(const item of items){if(item.type.startsWith('image/')){const f=item.getAsFile();if(f){e.preventDefault();loadFile(f);return}}}});
  $('noteCancel').addEventListener('click',closeNote);$('noteSave').addEventListener('click',()=>{if(!noteDate)return;const v=$('noteArea').value.trim();if(v)s.notes[noteDate]=v;else delete s.notes[noteDate];closeNote();render();scheduleSave()});$('noteBackdrop').addEventListener('click',e=>{if(e.target===$('noteBackdrop'))closeNote()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNote()});
- $('printPDF').addEventListener('click',()=>preparePrint('all'));$('printAll').addEventListener('click',()=>preparePrint('all'));$('printThis').addEventListener('click',()=>preparePrint('one'));
+ // Browser print is RGB; CMYK is a second, local PDF processing step.
+ let pdfRange='all',pdfChoice='rgb',conversionBusy=false,cmykWorker=null;
+ const pdfText=()=>s.locale==='en-US'?{
+ title:'Export PDF',help:'Choose the color mode for your print file.',rgb:'RGB — standard PDF',cmyk:'CMYK — print production (two steps)',info:'Save the browser PDF first, then select that file here to convert it. Enable background graphics when printing.',go:'Save PDF',close:'Close',convertTitle:'Convert a saved PDF to CMYK',convertHelp:'Processed locally in your browser. The conversion engine is downloaded on first use. Images are not downsampled; existing low resolution cannot be improved. Use the printer’s ICC profile if supplied.',file:'Saved PDF',icc:'CMYK ICC profile (optional)',convert:'Convert & download CMYK',busy:'Converting PDF…',done:'CMYK PDF downloaded.',failed:'Conversion failed: ',pick:'Choose a PDF first.',saved:'Save the PDF with background graphics, then select it here.',print:'Enable background graphics when saving your PDF.'}:{
+ title:'Export PDF',help:'Zvolte barevný režim tiskového souboru.',rgb:'RGB — běžné PDF',cmyk:'CMYK — pro tiskárnu (dva kroky)',info:'Nejprve uložte PDF z prohlížeče, potom zde vyberte uložený soubor k převodu. Při tisku zapněte grafiku na pozadí.',go:'Uložit PDF',close:'Zavřít',convertTitle:'Převod uloženého PDF do CMYK',convertHelp:'Zpracování probíhá lokálně v prohlížeči. Převodní jádro se při prvním použití stáhne z internetu. Obrázky se nezmenšují; nízké původní rozlišení se nezlepší. Pokud tiskárna dodá ICC profil, můžete jej použít.',file:'Uložené PDF',icc:'CMYK ICC profil (volitelný)',convert:'Převést a stáhnout CMYK',busy:'Převádím PDF…',done:'CMYK PDF staženo.',failed:'Převod se nezdařil: ',pick:'Nejprve vyberte PDF.',saved:'Uložte PDF s grafikou na pozadí a poté ho zde vyberte.',print:'Při ukládání PDF zapněte grafiku na pozadí.'};
+ function openPDFOptions(which){pdfRange=which;const t=pdfText();for(const [id,key] of Object.entries({pdfOptionTitle:'title',pdfOptionHelp:'help',pdfRGBLabel:'rgb',pdfCMYKLabel:'cmyk',pdfCMYKInfo:'info',pdfContinue:'go',pdfClose:'close',pdfConvertTitle:'convertTitle',pdfConvertHelp:'convertHelp',pdfFileLabel:'file',pdfICCLabel:'icc',cmykConvert:'convert'}))$(id).textContent=t[key];document.querySelectorAll('input[name="pdfColor"]').forEach(el=>el.checked=el.value===pdfChoice);$('pdfCMYKInfo').hidden=pdfChoice!=='cmyk';if(!$('pdfOptions').open)$('pdfOptions').showModal()}
+ document.querySelectorAll('input[name="pdfColor"]').forEach(el=>el.addEventListener('change',()=>{pdfChoice=el.value;$('pdfCMYKInfo').hidden=pdfChoice!=='cmyk'}));
+ $('pdfClose').addEventListener('click',()=>$('pdfOptions').close());
+ $('pdfContinue').addEventListener('click',()=>{$('pdfOptions').close();toast(pdfText().print);preparePrint(pdfRange)});
+ $('printPDF').addEventListener('click',()=>openPDFOptions('all'));$('printAll').addEventListener('click',()=>openPDFOptions('all'));$('printThis').addEventListener('click',()=>openPDFOptions('one'));
+ const cmykWorkerSource=async function(){self.onmessage=async({data})=>{try{
+ const base='https://cdn.jsdelivr.net/npm/@okathira/ghostpdl-wasm@1.1.0/dist/';
+ const {default:load}=await import(base+'gs.js');
+ const gs=await load({noInitialRun:true,locateFile:p=>base+p,print:()=>{},printErr:()=>{}});
+ if(!gs.FS||!gs.callMain)throw Error('Ghostscript runtime API unavailable');
+ gs.FS.writeFile('/input.pdf',new Uint8Array(data.pdf));
+ const args=['-sDEVICE=pdfwrite','-dCompatibilityLevel=1.6','-dBATCH','-dNOPAUSE','-dSAFER','-sColorConversionStrategy=CMYK','-dProcessColorModel=/DeviceCMYK','-dDownsampleColorImages=false','-dDownsampleGrayImages=false','-dDownsampleMonoImages=false','-dPassThroughJPEGImages=false','-dAutoRotatePages=/None','-dEmbedAllFonts=true','-sOutputFile=/output.pdf'];
+ if(data.icc){const bytes=new Uint8Array(data.icc);if(bytes.length<128||String.fromCharCode(...bytes.slice(16,20))!=='CMYK'||String.fromCharCode(...bytes.slice(36,40))!=='acsp')throw Error('Invalid CMYK ICC profile');gs.FS.writeFile('/output.icc',bytes);args.push('-sOutputICCProfile=/output.icc')}
+ const code=gs.callMain([...args,'/input.pdf']);if(typeof code==='number'&&code!==0)throw Error('Ghostscript exit '+code);
+ const bytes=gs.FS.readFile('/output.pdf');if(bytes.length<10||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Invalid output PDF');
+ const output=bytes.slice().buffer;self.postMessage({output},[output]);
+ }catch(e){self.postMessage({error:String(e?.message||e)})}}};
+ $('cmykConvert').addEventListener('click',async()=>{if(conversionBusy)return;const t=pdfText(),file=$('cmykFile').files[0],icc=$('cmykICC').files[0];if(!file){$('cmykStatus').textContent=t.pick;return}conversionBusy=true;$('cmykConvert').disabled=true;$('cmykStatus').textContent=t.busy;
+ try{const pdf=await file.arrayBuffer();if(new TextDecoder().decode(pdf.slice(0,5))!=='%PDF-')throw Error('Invalid PDF');const profile=icc?await icc.arrayBuffer():null;
+ const url=URL.createObjectURL(new Blob(['('+cmykWorkerSource.toString()+')()'],{type:'text/javascript'}));
+ try{cmykWorker=new Worker(url,{type:'module'});const output=await new Promise((resolve,reject)=>{cmykWorker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.output);cmykWorker.onerror=e=>reject(Error(e.message||'Worker failed'));cmykWorker.postMessage({pdf,icc:profile},profile?[pdf,profile]:[pdf])});download(file.name.replace(/\.pdf$/i,'')+'-CMYK.pdf',output,'application/pdf');$('cmykStatus').textContent=t.done;
+ }finally{cmykWorker?.terminate();cmykWorker=null;URL.revokeObjectURL(url)}
+ }catch(e){$('cmykStatus').textContent=t.failed+(e.message||e)}finally{conversionBusy=false;$('cmykConvert').disabled=false}});
+ window.addEventListener('afterprint',()=>{if(pdfChoice==='cmyk'){openPDFOptions(pdfRange);$('cmykStatus').textContent=pdfText().saved}});
  window.addEventListener('afterprint',()=>{$('printRoot').innerHTML=''});
  $('exportJson').addEventListener('click',()=>download(`kalendar-${s.year}-${s.kind}.json`,JSON.stringify(s,null,2),'application/json;charset=utf-8'));
  $('importJson').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{s=validateImported(JSON.parse(await f.text()));priorColors=null;$('pageSelector').dataset.cache='';renderControls();render();scheduleSave();toast('Projekt byl načten.')}catch(e){toast('Chyba projektu: '+e.message)}e.target.value=''});
