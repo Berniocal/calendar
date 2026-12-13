@@ -65,6 +65,18 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .sheet.style-poster .calendar-panel{background:var(--poster-panel)}
 @media print{.sheet .photo-caption{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
+<style>
+#layoutScope{margin:3px 0 11px}#ownLayoutsInput{flex:none}#useSharedLayout{margin:0 0 10px}#useSharedLayout[hidden],#collageOptions[hidden],#photoRatios[hidden]{display:none}
+.style-option .layout-ratios,.collage-choice .layout-ratios{display:block;color:#4f6479;font-size:10px;font-weight:650;line-height:1.55;padding:0 3px 3px;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.collage-options{margin-top:13px}.collage-options h4{margin:0 0 8px;font-size:12px;color:#41576b}.collage-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.collage-choice{background:#fff;border:1.5px solid #e3e7ed;border-radius:10px;text-align:left;padding:6px;min-width:0;color:#31516d}.collage-choice[aria-pressed=true]{border-color:#335775;background:#f3f7fb}.collage-choice strong{display:block;font-size:11px;padding:4px 2px 3px;line-height:1.25}.collage-schematic{display:grid;height:35px;gap:2px}.collage-schematic i{background:#e2ebf2;display:grid;place-items:center;min-height:0;border-radius:3px;font:700 10px/1 system-ui;font-style:normal;color:#40576c}.collage-schematic i:first-child{background:#c9dbe8}
+.photos.collage-right,.collage-schematic.collage-right{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:repeat(2,minmax(0,1fr))}.collage-right>:first-child{grid-column:2;grid-row:1/span 2}.collage-right>:nth-child(2){grid-column:1;grid-row:1}.collage-right>:nth-child(3){grid-column:1;grid-row:2}
+.collage-schematic.mosaic{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}.collage-schematic.mosaic>:first-child{grid-row:span 2}
+.photos.collage-top,.photos.collage-bottom,.collage-schematic.collage-top,.collage-schematic.collage-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}.collage-top>:first-child,.collage-bottom>:first-child{grid-column:1/-1}.collage-top>:first-child{grid-row:1}.collage-bottom>:first-child{grid-row:2}.collage-top>:nth-child(2),.collage-top>:nth-child(3){grid-row:2}.collage-bottom>:nth-child(2),.collage-bottom>:nth-child(3){grid-row:1}
+.photos.collage-stack,.collage-schematic.collage-stack{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}.collage-schematic.collage-single{grid-template:1fr/1fr}
+#slotList .slot-choice span{font-variant-numeric:tabular-nums;left:0;text-align:center;padding:3px 2px}#photoRatios{margin:0 0 8px;color:#41576b;font-variant-numeric:tabular-nums;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.layout-probe{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none;width:650px}.layout-probe .sheet{width:650px;box-shadow:none}
+@media print{.layout-probe{display:none!important}}
+</style>
 </head>
 <body>
 <header class="app-header">
@@ -83,14 +95,20 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
    <label class="field"><span>Název kalendáře</span><input id="titleInput" value="AMERICAN CITIES" maxlength="70" placeholder="Např. Cesty po Americe"></label>
    <label class="field"><span>Podtitul</span><input id="subtitleInput" value="12 měst · 12 příběhů" maxlength="70" placeholder="Volitelný text"></label>
   </section>
-  <section class="control-section"><h3>Rozložení stránky a fotografií</h3><div class="style-list" id="styleList">
+  <section class="control-section"><h3>Rozložení stránky a fotografií</h3>
+  <label class="checkline"><input type="checkbox" id="ownLayoutsInput" aria-describedby="layoutScope"><span id="ownLayoutsLabel">Vlastní rozložení pro každou stránku</span></label>
+  <p class="hint" id="layoutScope" aria-live="polite"></p>
+  <button type="button" class="btn sm" id="useSharedLayout" hidden>Použít společné rozložení</button>
+  <div class="style-list" id="styleList">
    <button class="style-option active" data-style="classic"><span class="style-thumb"><span class="thumb-photo"></span><span class="thumb-cal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span>Klasický</span></button>
    <button class="style-option" data-style="editorial"><span class="style-thumb"><span class="thumb-photo"></span><span class="thumb-cal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span>Magazín</span></button>
    <button class="style-option" data-style="split"><span class="style-thumb"><span class="thumb-photo"></span><span class="thumb-cal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span>Rozdělený</span></button>
    <button class="style-option" data-style="minimal"><span class="style-thumb"><span class="thumb-photo"></span><span class="thumb-cal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span>Minimalistický</span></button>
    <button class="style-option" data-style="collage"><span class="style-thumb"><span class="thumb-photo"></span><span class="thumb-cal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span>Fotokoláž</span></button>
    <button class="style-option" data-style="poster"><span class="style-thumb"><span class="thumb-photo"></span><span class="thumb-cal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span>Plakát</span></button>
-  </div></section>
+  </div>
+  <div class="collage-options" id="collageOptions" hidden><h4 id="collageHeading">Varianty fotokoláže</h4><div class="collage-choices" id="collageChoices" role="group" aria-labelledby="collageHeading"></div></div>
+  </section>
   <section class="control-section"><h3>Jazyk a kalendářní zvyklosti</h3>
    <div class="segmented" id="localeSeg"><button type="button" data-locale="cs" class="active">Čeština (pondělí první)</button><button type="button" data-locale="en-US">English (US, Sunday first)</button></div>
   </section>
@@ -136,7 +154,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  </section>
  <aside class="sidebar right">
   <div class="sidebar-title"><h2>Fotografie</h2><span class="eyebrow">02 / OBSAH</span></div>
-  <section class="control-section"><h3>Fotografie na stránce</h3><div class="slots-list" id="slotList"></div><div class="field-head" id="activeSlotText">Vybraná fotografie 1</div><div class="photo-quality" id="photoQuality" role="status" aria-live="polite"><strong id="dpiTitle">Rozlišení pro tisk</strong><small id="dpiDetails">Načítám fotografii…</small></div><div class="extra-btns"><button class="btn sm" id="resetSlot">Vrátit ukázku</button><button class="btn sm" id="applyAll">Použít na všechny stránky</button></div></section>
+  <section class="control-section"><h3>Fotografie na stránce</h3><div class="slots-list" id="slotList"></div><div class="field-head" id="activeSlotText">Vybraná fotografie 1</div><p id="photoRatios" hidden><span id="frameRatio"></span><span id="originalPhotoRatio"></span></p><div class="photo-quality" id="photoQuality" role="status" aria-live="polite"><strong id="dpiTitle">Rozlišení pro tisk</strong><small id="dpiDetails">Načítám fotografii…</small></div><div class="extra-btns"><button class="btn sm" id="resetSlot">Vrátit ukázku</button><button class="btn sm" id="applyAll">Použít na všechny stránky</button></div></section>
   <section class="control-section"><h3>Přidat obrázek</h3><div class="photo-drop" id="dropTarget" tabindex="0" role="button" aria-label="Nahrát nebo vložit obrázek"><span class="drop-symbol">▧</span><strong>Klikněte nebo sem přetáhněte fotku</strong><small>JPG, PNG, WEBP · nebo <b>Ctrl+V</b></small></div><input id="fileImage" type="file" accept="image/*" hidden><div class="extra-btns"><button class="btn sm full" id="pasteButton">▣ Vložit obrázek ze schránky</button></div><div class="divider-or">NEBO ODKAZ NA WEBU</div>
    <label class="field"><span>Adresa obrázku / stránky</span><div class="link-input-group"><input type="url" id="photoURL" placeholder="https://.../fotografie.jpg"><button class="btn primary" id="loadURL">Použít</button></div></label>
    <div class="photo-modes" id="photoModes"><button class="active" data-mode="image">Přímý obrázek</button><button data-mode="iframe">Iframe stránky</button></div>
@@ -189,7 +207,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   {city:'Washington, D.C.',file:'The_US_Capitol_in_Washington_DC.jpg'},
   {city:'New Orleans',file:'FrenchQuarterNewOrleans.jpg'}
  ];
- const defaults=()=>({year:2027,kind:'monthly',format:'A4',orientation:'portrait',locale:'cs',calendarStyle:'classic',fontFamily:'sans',fontSize:100,nameFontSize:100,holidayFontSize:100,importantFontSize:100,noteFontSize:100,gridLines:'normal',czNames:true,usNames:false,czHolidays:true,usHolidays:false,czImportant:false,usImportant:false,style:'classic',title:'AMERICAN CITIES',subtitle:'12 měst · 12 příběhů',accent:'#cc7457',ink:'#192b3c',background:'#ffffff',weekend:'#b54d47',captionStyle:'dark',caption:true,showOther:true,footer:true,fit:'cover',page:0,slot:0,photos:{},notes:{}});
+ const defaults=()=>({year:2027,kind:'monthly',format:'A4',orientation:'portrait',locale:'cs',calendarStyle:'classic',fontFamily:'sans',fontSize:100,nameFontSize:100,holidayFontSize:100,importantFontSize:100,noteFontSize:100,gridLines:'normal',czNames:true,usNames:false,czHolidays:true,usHolidays:false,czImportant:false,usImportant:false,style:'classic',collageVariant:'left',independentLayouts:false,pageLayouts:{},title:'AMERICAN CITIES',subtitle:'12 měst · 12 příběhů',accent:'#cc7457',ink:'#192b3c',background:'#ffffff',weekend:'#b54d47',captionStyle:'dark',caption:true,showOther:true,footer:true,fit:'cover',page:0,slot:0,photos:{},notes:{}});
  let s=defaults(),remoteMode='image',noteDate=null,saveTimer=null,db=null;
  const $=id=>document.getElementById(id);
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -215,6 +233,80 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  const photoURL=file=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=1280';
  const sampleByIndex=(page,slot=0)=>cities[((s.kind==='monthly'?page:Math.floor(page/4))+slot*4)%cities.length];
  const keyFor=(page,slot)=>[s.kind,s.year,page,slot].join(':');
+ const pageLayoutKey=page=>[s.kind,s.year,page].join(':');
+ const layoutStyles=['classic','editorial','split','minimal','collage','poster'];
+ const collagePresets={
+  single:{count:1,css:'collage-single',cs:'Jedna velká',en:'One large photo'},
+  left:{count:3,css:'mosaic',cs:'Velká vlevo',en:'Large on the left'},
+  right:{count:3,css:'collage-right',cs:'Velká vpravo',en:'Large on the right'},
+  top:{count:3,css:'collage-top',cs:'Panorama nahoře',en:'Panorama on top'},
+  bottom:{count:3,css:'collage-bottom',cs:'Panorama dole',en:'Panorama on bottom'},
+  stack:{count:2,css:'collage-stack',cs:'Dvě panoramata',en:'Two panoramas'}
+ };
+ const safeCollage=v=>Object.hasOwn(collagePresets,v)?v:'left';
+ const sharedLayout=()=>({style:layoutStyles.includes(s.style)?s.style:'classic',collageVariant:safeCollage(s.collageVariant)});
+ function layoutFor(page){return (s.independentLayouts&&s.pageLayouts[pageLayoutKey(page)])||sharedLayout()}
+ function validateLayouts(state,src){
+  state.collageVariant=safeCollage(src.collageVariant);state.independentLayouts=src.independentLayouts===true;state.pageLayouts={};
+  if(src.pageLayouts&&typeof src.pageLayouts==='object'&&!Array.isArray(src.pageLayouts))for(const [key,value] of Object.entries(src.pageLayouts)){
+   const m=/^(monthly|weekly):(\d{4}):(\d{1,2})$/.exec(key);
+   if(!m||+m[2]<1900||+m[2]>2100||+m[3]>=(m[1]==='monthly'?12:53)||!value||!layoutStyles.includes(value.style))continue;
+   state.pageLayouts[key]={style:value.style,collageVariant:safeCollage(value.collageVariant)};
+  }
+  return state;
+ }
+ function chooseLayout(change){
+  const layout={...layoutFor(s.page),...change};
+  if(s.independentLayouts){s.pageLayouts[pageLayoutKey(s.page)]=layout}else{Object.assign(s,layout)}
+  render();scheduleSave();
+ }
+ function slotsFor(layout){return layout.style==='collage'?collagePresets[layout.collageVariant].count:layout.style==='split'&&s.kind==='weekly'?2:1}
+ function photoGridClass(layout){return layout.style==='collage'?' '+collagePresets[layout.collageVariant].css:layout.style==='split'&&s.kind==='weekly'?' split-mosaic':''}
+ function aspectLabel(width,height){
+  if(!(width>0&&height>0))return '—';const ratio=width/height;
+  const common=[[1,1],[4,3],[3,4],[3,2],[2,3],[16,9],[9,16],[5,4],[4,5],[2,1],[1,2],[21,9],[9,21],[3,1],[1,3],[5,2],[2,5]];
+  const nearest=common.map(([a,b])=>({a,b,error:Math.abs(ratio/(a/b)-1)})).sort((a,b)=>a.error-b.error)[0];
+  if(nearest.error<.01)return (nearest.error<.002?'':'≈ ')+nearest.a+':'+nearest.b;
+  const fmt=n=>n.toLocaleString(s.locale==='en-US'?'en-US':'cs-CZ',{maximumFractionDigits:2});
+  return ratio>=1?'≈ '+fmt(ratio)+':1':'≈ 1:'+fmt(1/ratio);
+ }
+ let frameCacheKey='',frameCache={};
+ function frameGeometries(){
+  const [w,h]=sheetDims(),key=[w,h,s.kind,s.orientation].join(':');
+  if(frameCacheKey===key)return frameCache;
+  const layouts=[...layoutStyles.filter(style=>style!=='collage').map(style=>({style,collageVariant:'left'})),...Object.keys(collagePresets).map(collageVariant=>({style:'collage',collageVariant}))];
+  const probe=document.createElement('div');probe.className='layout-probe';probe.setAttribute('aria-hidden','true');
+  probe.innerHTML=layouts.map(l=>`<div class="sheet style-${l.style} kind-${s.kind} orientation-${s.orientation}" style="--page-ratio:${w/h}"><div class="sheet-inner"><section class="photos${photoGridClass(l)}">${'<div class="photo-slot"></div>'.repeat(slotsFor(l))}</section><section class="calendar-panel"></section></div></div>`).join('');
+  document.body.append(probe);
+  frameCache=Object.fromEntries([...probe.children].map((sheet,i)=>{const a=sheet.getBoundingClientRect(),frames=[...sheet.querySelectorAll('.photo-slot')].map(slot=>{const b=slot.getBoundingClientRect();return [w*b.width/a.width,h*b.height/a.height]});return [layouts[i].style==='collage'?layouts[i].collageVariant:layouts[i].style,frames]}));
+  probe.remove();frameCacheKey=key;return frameCache;
+ }
+ function framesFor(layout){return frameGeometries()[layout.style==='collage'?layout.collageVariant:layout.style]||[]}
+ function frameRatios(layout){return framesFor(layout).map(([w,h])=>aspectLabel(w,h))}
+ function renderLayoutControls(layout){
+  const en=s.locale==='en-US',own=s.independentLayouts;
+  $('ownLayoutsInput').checked=own;$('ownLayoutsLabel').textContent=en?'Separate layout for each page':'Vlastní rozložení pro každou stránku';
+  $('layoutScope').textContent=own?(en?'Editing this page: ':'Upravuješ jen tuto stránku: ')+pageLabel(s.page):(en?'One shared layout for all pages.':'Stejné rozložení pro všechny stránky.');
+  $('useSharedLayout').hidden=!(own&&s.pageLayouts[pageLayoutKey(s.page)]);$('useSharedLayout').textContent=en?'Use shared layout on this page':'Použít společné rozložení';
+  for(const b of $('styleList').querySelectorAll('[data-style]')){
+   const style=b.dataset.style,on=style===layout.style;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));
+   let hint=b.querySelector('.layout-ratios');if(!hint){hint=document.createElement('small');hint.className='layout-ratios';b.append(hint)}
+   const ratios=frameRatios({...layout,style}),label=ratios.map((ratio,i)=>ratios.length===1?ratio:`${i+1} · ${ratio}`).join(' / ');
+   if(hint.textContent!==label)hint.textContent=label;
+  }
+  const group=$('collageOptions'),choices=$('collageChoices');group.hidden=layout.style!=='collage';$('collageHeading').textContent=en?'Collage variants':'Varianty fotokoláže';
+  const cache=frameCacheKey+':'+s.locale;
+  if(choices.dataset.cache!==cache){choices.dataset.cache=cache;choices.innerHTML=Object.entries(collagePresets).map(([id,p])=>{const ratios=frameRatios({style:'collage',collageVariant:id});return `<button type="button" class="collage-choice" data-collage="${id}"><span class="collage-schematic ${p.css}" aria-hidden="true">${ratios.map((_,i)=>`<i>${i+1}</i>`).join('')}</span><strong>${en?p.en:p.cs}</strong><small class="layout-ratios">${esc(ratios.map((ratio,i)=>ratios.length===1?ratio:`${i+1} · ${ratio}`).join(' / '))}</small></button>`}).join('')}
+  for(const b of choices.querySelectorAll('[data-collage]'))b.setAttribute('aria-pressed',String(b.dataset.collage===layout.collageVariant));
+ }
+ function refreshRatios(slot,p,loadedImage){
+  const en=s.locale==='en-US',frame=framesFor(layoutFor(s.page))[s.slot];$('photoRatios').hidden=!frame;
+  if(!frame)return;
+  const text=(en?'Frame: ':'Rámeček: ')+aspectLabel(...frame);if($('frameRatio').textContent!==text)$('frameRatio').textContent=text;
+  const img=loadedImage||slot?.querySelector('img');
+  const original=img?.complete&&img.naturalWidth&&img.naturalHeight&&img.getAttribute('src')!==img.dataset?.fallback?(en?' · Original: ':' · Originál: ')+aspectLabel(img.naturalWidth,img.naturalHeight):'';
+  if($('originalPhotoRatio').textContent!==original)$('originalPhotoRatio').textContent=original;
+ }
  const isoDate=(d)=>d.toISOString().slice(0,10);
  const isoWeekStart=(year,week)=>{const jan4=new Date(Date.UTC(year,0,4));const offset=(jan4.getUTCDay()+6)%7;return new Date(Date.UTC(year,0,4-offset+(week-1)*7));};
  const isoWeekNumber=(d)=>{const t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil((((t-y0)/86400000)+1)/7);};
@@ -237,21 +329,19 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
    const src=validSrc(p.src);inner=src?`<iframe src="${attr(src)}" loading="lazy" title="Iframe ${attr(p.caption||'obrázku')}" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:`<div class="photo-error" style="display:flex">Neplatný odkaz</div>`;
  }else if(p.mode==='sample-iframe'&&!print){inner=`<iframe srcdoc="${attr(iframeSrcdoc(p))}" title="Ukázkové iframe ${attr(p.caption)}" loading="eager"></iframe>`}
  else {inner=imgHTML(p.src,fall)}
- const count=s.style==='collage'?3:s.style==='split'&&s.kind==='monthly'?1:1;
  const selected=!print&&slot===s.slot?' selected':'';
  return `<div class="photo-slot${selected}" data-slot="${slot}" style="--image-fit:${p.fit||s.fit};--image-pos:${Number(p.x)??50}% ${Number(p.y)??50}%;background-image:url('${fall}');background-size:cover;background-position:center">${inner}${s.caption?`<span class="photo-caption" ${captionAttrs(p)}>${esc(p.caption||'')}</span>`:''}<span class="edit-overlay"></span><div class="photo-error">Obrázek nelze načíst</div></div>`;
  }
- function monthMarkup(month){return F.monthMarkup(s,month,esc,isoDate)}
- function weekMarkup(index){return F.weekMarkup(s,index,esc,isoDate,isoWeekStart)}
+ function monthMarkup(month,style){return F.monthMarkup({...s,style},month,esc,isoDate)}
+ function weekMarkup(index,style){return F.weekMarkup({...s,style},index,esc,isoDate,isoWeekStart)}
  function pageTitle(index){return F.pageTitle(s,index)}
  function monthTag(index){return F.monthTag(s,index,isoWeekStart)}
- function sheetHTML(index,print=false){const [w,h]=sheetDims();let photoSlots=s.style==='collage'?3:s.style==='split'&&s.kind==='weekly'?2:1;
-  if(s.style==='poster')photoSlots=1;
-  const pics=Array.from({length:photoSlots},(_,i)=>photoMarkup(index,i,print)).join('');
-  const photoClass=s.style==='collage'?' mosaic':s.style==='split'&&s.kind==='weekly'?' split-mosaic':'';
+ function sheetHTML(index,print=false){const [w,h]=sheetDims(),layout=layoutFor(index);
+  const pics=Array.from({length:slotsFor(layout)},(_,i)=>photoMarkup(index,i,print)).join('');
+  const photoClass=photoGridClass(layout);
   const heading=`<header class="cal-heading"><div><div class="subtitle">${esc(s.title)}</div><div class="month">${esc(pageTitle(index))}</div></div><div><div class="year-mark">${s.year}</div><div class="mini-tag">${esc(monthTag(index))}</div></div></header>`;
   const footer=s.footer?`<footer class="cal-footer"><span>${esc(s.subtitle)}</span><span>${s.kind==='monthly'?((s.locale==='en-US'?'MONTH ':'MĚSÍC ')+String(index+1).padStart(2,'0')):((s.locale==='en-US'?'WEEK ':'TÝDEN ')+String(index+1).padStart(2,'0'))}</span></footer>`:'';
-  return `<article class="sheet style-${s.style} design-${s.calendarStyle} kind-${s.kind} orientation-${s.orientation}" style="${F.styleVars(s)}--page-ratio:${w/h};--paper-accent:${s.accent};--paper-ink:${s.ink};--paper-bg:${s.background};${paletteVars()}" data-page="${index}"><span class="hole-mark"></span><div class="sheet-inner"><section class="photos${photoClass}">${pics}</section><section class="calendar-panel">${heading}${s.kind==='monthly'?monthMarkup(index):weekMarkup(index)}${footer}</section></div></article>`;
+  return `<article class="sheet style-${layout.style} design-${s.calendarStyle} kind-${s.kind} orientation-${s.orientation}" style="${F.styleVars(s)}--page-ratio:${w/h};--paper-accent:${s.accent};--paper-ink:${s.ink};--paper-bg:${s.background};${paletteVars()}" data-page="${index}"><span class="hole-mark"></span><div class="sheet-inner"><section class="photos${photoClass}">${pics}</section><section class="calendar-panel">${heading}${s.kind==='monthly'?monthMarkup(index,layout.style):weekMarkup(index,layout.style)}${footer}</section></div></article>`;
  }
  function setupImages(root){root.querySelectorAll('img[data-fallback]').forEach(img=>{img.onerror=()=>{const f=img.dataset.fallback;if(f&&img.src!==f){img.onerror=null;img.src=f;}else img.closest('.photo-slot')?.classList.add('broken')};})}
  // Effective print resolution: the image pixels divided by the physical size
@@ -270,6 +360,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  function queueQuality(){cancelAnimationFrame(qualityFrame);qualityFrame=requestAnimationFrame(refreshPhotoQuality)}
  function refreshPhotoQuality(){
   const en=s.locale==='en-US',p=currentPhoto(),sheet=$('previewStage').querySelector('.sheet'),slot=sheet?.querySelector('.photo-slot[data-slot="'+s.slot+'"]');
+  refreshRatios(slot,p);
   if(!slot||!sheet)return;
   if(p.mode==='iframe'){qualityText(en?'DPI unavailable':'DPI nelze ověřit',en?'External web iframe: use an image file or direct image URL.':'Externí webové iframe: použijte soubor nebo přímou adresu obrázku.');return}
   let img=slot.querySelector('img');
@@ -278,7 +369,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
    const src=validSrc(p.src);
    if(!src){qualityText(en?'DPI unavailable':'DPI nelze ověřit',en?'Missing image.':'Chybí obrázek.');return}
    if(!qualityProbe||qualityProbe.source!==src){const probe=new Image();qualityProbe={source:src,img:probe};probe.onload=queueQuality;probe.onerror=queueQuality;probe.src=src}
-   img=qualityProbe.img;
+   img=qualityProbe.img;refreshRatios(slot,p,img);
   }
   if(!img||!img.complete){qualityText(en?'Print resolution':'Rozlišení pro tisk',en?'Loading image…':'Načítám fotografii…');return}
   if(!img.naturalWidth||!img.naturalHeight||img.getAttribute('src')===img.dataset.fallback){
@@ -300,13 +391,13 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   qualityText(s.locale==='en-US'?'Print resolution':'Rozlišení pro tisk',s.locale==='en-US'?'Checking image…':'Kontroluji fotografii…');queueQuality();
  }
  window.addEventListener('resize',queueQuality);
- function render(){s.page=Math.min(Math.max(0,s.page),pagesCount()-1);s.slot=Math.min(Math.max(0,s.slot),s.style==='collage'?2:s.style==='split'&&s.kind==='weekly'?1:0);
+ function render(){s.page=Math.min(Math.max(0,s.page),pagesCount()-1);const layout=layoutFor(s.page),n=slotsFor(layout);s.slot=Math.min(Math.max(0,s.slot),n-1);
   const [w,h]=sheetDims();const stage=$('previewStage');stage.innerHTML=sheetHTML(s.page);stage.style.setProperty('--page-ratio',String(w/h));stage.querySelector('.sheet').style.setProperty('--screen-max',w>=h?'820px':'600px');setupImages(stage);
-  document.querySelectorAll('.style-option').forEach(el=>el.classList.toggle('active',el.dataset.style===s.style));document.querySelectorAll('#kindSeg button').forEach(el=>el.classList.toggle('active',el.dataset.kind===s.kind));document.querySelectorAll('#orientationSeg button').forEach(el=>el.classList.toggle('active',el.dataset.o===s.orientation));
+  renderLayoutControls(layout);document.querySelectorAll('#kindSeg button').forEach(el=>el.classList.toggle('active',el.dataset.kind===s.kind));document.querySelectorAll('#orientationSeg button').forEach(el=>el.classList.toggle('active',el.dataset.o===s.orientation));
   const selector=$('pageSelector'),last=selector.dataset.cache||'';const cache=`${s.year}:${s.kind}:${s.locale}`;if(last!==cache){selector.innerHTML=Array.from({length:pagesCount()},(_,i)=>`<option value="${i}">${esc(pageLabel(i))}</option>`).join('');selector.dataset.cache=cache;}selector.value=String(s.page);$('prevPage').disabled=s.page===0;$('nextPage').disabled=s.page===pagesCount()-1;$('previewType').textContent=s.kind==='monthly'?'/ MĚSÍČNÍ':'/ TÝDENNÍ';
   $('pageSelector').title=`${pagesCount()} stran`;
-  const n=s.style==='collage'?3:s.style==='split'&&s.kind==='weekly'?2:1;
-  $('slotList').innerHTML=Array.from({length:n},(_,i)=>{const p=getPhoto(s.page,i),fall=p.fallback||fallbackImage(p.caption,i);return `<button class="slot-choice ${i===s.slot?'selected':''}" data-slot="${i}" title="Vybrat obrázek ${i+1}" style="background-image:url('${fall}');background-size:cover;background-position:center">${imgHTML(p.src,fall)}<span>${i+1}</span></button>`}).join('');setupImages($('slotList'));
+  const ratios=frameRatios(layout),en=s.locale==='en-US';
+  $('slotList').innerHTML=Array.from({length:n},(_,i)=>{const p=getPhoto(s.page,i),fall=p.fallback||fallbackImage(p.caption,i),ratio=ratios[i]||'—';return `<button type="button" class="slot-choice ${i===s.slot?'selected':''}" data-slot="${i}" aria-label="${en?'Select photo':'Vybrat fotografii'} ${i+1}: ${attr(ratio)}" aria-pressed="${i===s.slot}" style="background-image:url('${fall}');background-size:cover;background-position:center">${imgHTML(p.src,fall)}<span>${i+1} · ${esc(ratio)}</span></button>`}).join('');setupImages($('slotList'));refreshRatios(stage.querySelector('.photo-slot.selected'),currentPhoto());
   const p=currentPhoto();$('activeSlotText').textContent=`Vybraná fotografie ${s.slot+1}`;$('cityCaption').value=p.caption||'';$('photoURL').value=p.src?.startsWith('data:')?'':(p.src||'');$('fitInput').value=p.fit||'cover';$('posX').value=String(p.x??50);$('posY').value=String(p.y??50);$('photoModes').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.mode===remoteMode));
   $('googleImages').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent((p.caption||'USA')+' skyline city photo');
   $('previewCaption').textContent=s.locale==='en-US'?`${pagesCount()} pages · ${w} × ${h} mm · Click a photo to select it, or a date to add a note.`:`${pagesCount()} stran · ${w} × ${h} mm · Kliknutím na fotografii vyberete její pozici, kliknutím na den vložíte poznámku.`;F.localizeUI(s);syncThemeControls();watchPhotoQuality(stage);
@@ -318,7 +409,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  function readProject(){return new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),rq=tx.objectStore('projects').get('active');rq.onsuccess=()=>resolve(rq.result);rq.onerror=()=>reject(rq.error)})}
  function writeProject(){return new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(s,'active');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
  function scheduleSave(){if(!db)return;clearTimeout(saveTimer);$('saveState').textContent='Ukládám…';saveTimer=setTimeout(async()=>{try{await writeProject();$('saveState').textContent='✓ Automaticky uloženo'}catch(e){console.error(e);$('saveState').textContent='⚠ Uložení se nezdařilo';toast('Úložiště prohlížeče je plné. Exportujte projekt JSON.')}},480)}
- async function boot(){try{db=await openDB();const project=await readProject();if(project&&typeof project==='object'&&project.year>=1900&&project.year<=2100){s={...defaults(),...project,photos:project.photos||{},notes:project.notes||{}};$('saveState').textContent='✓ Obnoven poslední projekt'}}catch(e){console.warn('Offline save unavailable',e);$('saveState').textContent='Lokální úložiště není dostupné'}renderControls();render()}
+ async function boot(){try{db=await openDB();const project=await readProject();if(project&&typeof project==='object'&&project.year>=1900&&project.year<=2100){s=validateLayouts({...defaults(),...project,photos:project.photos||{},notes:project.notes||{}},project);$('saveState').textContent='✓ Obnoven poslední projekt'}}catch(e){console.warn('Offline save unavailable',e);$('saveState').textContent='Lokální úložiště není dostupné'}renderControls();render()}
  function fileToData(file){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/')){reject(Error('Vyberte obrázek JPG, PNG nebo WEBP.'));return}const reader=new FileReader();reader.onerror=()=>reject(Error('Soubor se nepodařilo načíst.'));reader.onload=()=>{const image=new Image();image.onload=()=>{const max=4200,ratio=Math.min(1,max/Math.max(image.width,image.height)),w=Math.max(1,Math.round(image.width*ratio)),h=Math.max(1,Math.round(image.height*ratio));const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);resolve(canvas.toDataURL('image/jpeg',.9))};image.onerror=()=>reject(Error('Nerozpoznaný formát obrázku.'));image.src=reader.result};reader.readAsDataURL(file)})}
  async function loadFile(file){try{const data=await fileToData(file);setPhoto({mode:'image',src:data,fit:'cover',x:50,y:50});toast('Fotografie byla vložena do aktuální stránky.')}catch(e){toast(e.message)}}
  async function pasteClipboard(){try{if(!navigator.clipboard?.read){toast('Použijte Ctrl+V: prohlížeč neumí přístup ke schránce tlačítkem.');return}const items=await navigator.clipboard.read();for(const item of items){const type=item.types.find(t=>t.startsWith('image/'));if(type){await loadFile(await item.getType(type));return}}toast('Ve schránce nebyl obrázek.')}catch(e){toast('Vkládání tlačítkem nebylo povoleno. Zkuste Ctrl+V.')}}
@@ -333,7 +424,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   toast(`Připraveno ${indexes.length} ${indexes.length===1?'strana':'stran'}. V tiskovém okně zvolte „Uložit jako PDF“.`)
  }
  function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
- function validateImported(src){if(!src||typeof src!=='object'||!Number.isInteger(Number(src.year))||Number(src.year)<1900||Number(src.year)>2100)throw Error('Projekt nemá platný rok.');const base=defaults();for(const k of ['year','kind','format','orientation','style','title','subtitle','accent','ink','background','weekend','captionStyle','caption','showOther','footer','page','slot','locale','calendarStyle','fontFamily','fontSize','nameFontSize','holidayFontSize','importantFontSize','noteFontSize','gridLines','czNames','usNames','czHolidays','usHolidays','czImportant','usImportant'])if(k in src)base[k]=src[k];if(!['monthly','weekly'].includes(base.kind))base.kind='monthly';if(!formats[base.format])base.format='A4';if(!['portrait','landscape'].includes(base.orientation))base.orientation='portrait';if(!['classic','editorial','split','minimal','collage','poster'].includes(base.style))base.style='classic';if(!['cs','en-US'].includes(base.locale))base.locale='cs';if(!['classic','clean','modern','elegant','bold'].includes(base.calendarStyle))base.calendarStyle='classic';if(!['sans','serif','display','mono'].includes(base.fontFamily))base.fontFamily='sans';base.fontSize=Math.min(145,Math.max(75,Number(base.fontSize)||100));for(const k of ['nameFontSize','holidayFontSize','importantFontSize','noteFontSize'])base[k]=Math.min(200,Math.max(50,Number(base[k])||100));if(!['none','fine','normal','thick'].includes(base.gridLines))base.gridLines='normal';for(const k of ['accent','ink','background','weekend'])if(!hexOK(base[k]))base[k]=defaults()[k];base.captionStyle=captionMode(base.captionStyle);base.photos=src.photos&&typeof src.photos==='object'?src.photos:{};base.notes=src.notes&&typeof src.notes==='object'?src.notes:{};return base}
+ function validateImported(src){if(!src||typeof src!=='object'||!Number.isInteger(Number(src.year))||Number(src.year)<1900||Number(src.year)>2100)throw Error('Projekt nemá platný rok.');const base=defaults();for(const k of ['year','kind','format','orientation','style','title','subtitle','accent','ink','background','weekend','captionStyle','caption','showOther','footer','fit','page','slot','locale','calendarStyle','fontFamily','fontSize','nameFontSize','holidayFontSize','importantFontSize','noteFontSize','gridLines','czNames','usNames','czHolidays','usHolidays','czImportant','usImportant'])if(k in src)base[k]=src[k];if(!['monthly','weekly'].includes(base.kind))base.kind='monthly';if(!formats[base.format])base.format='A4';if(!['portrait','landscape'].includes(base.orientation))base.orientation='portrait';if(!['classic','editorial','split','minimal','collage','poster'].includes(base.style))base.style='classic';if(!['cs','en-US'].includes(base.locale))base.locale='cs';if(!['classic','clean','modern','elegant','bold'].includes(base.calendarStyle))base.calendarStyle='classic';if(!['sans','serif','display','mono'].includes(base.fontFamily))base.fontFamily='sans';base.fontSize=Math.min(145,Math.max(75,Number(base.fontSize)||100));for(const k of ['nameFontSize','holidayFontSize','importantFontSize','noteFontSize'])base[k]=Math.min(200,Math.max(50,Number(base[k])||100));if(!['none','fine','normal','thick'].includes(base.gridLines))base.gridLines='normal';for(const k of ['accent','ink','background','weekend'])if(!hexOK(base[k]))base[k]=defaults()[k];base.captionStyle=captionMode(base.captionStyle);base.photos=src.photos&&typeof src.photos==='object'?src.photos:{};base.notes=src.notes&&typeof src.notes==='object'?src.notes:{};if(!['cover','contain'].includes(base.fit))base.fit='cover';return validateLayouts(base,src)}
  function startNote(date){noteDate=date;const events=F.dayItems(new Date(date+'T12:00:00Z'),s);const details=$('noteEvents');details.hidden=!events.length;details.innerHTML=events.length?`<strong>${s.locale==='en-US'?'Names & holidays':'Jmeniny a svátky'}</strong><ul>${events.map(ev=>`<li>${esc(ev.title)}</li>`).join('')}</ul>`:'';$('noteTitle').textContent=new Intl.DateTimeFormat(s.locale==='en-US'?'en-US':'cs-CZ',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));$('noteArea').value=s.notes[date]||'';$('noteBackdrop').classList.add('show');$('noteArea').focus()}
  function closeNote(){$('noteBackdrop').classList.remove('show');noteDate=null}
  // Color presets affect only color fields; never replace the project or its photos.
@@ -345,7 +436,10 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  $('yearInput').addEventListener('change',e=>{const n=parseInt(e.target.value,10);if(!Number.isFinite(n)||n<1900||n>2100){e.target.value=s.year;toast('Rok musí být mezi 1900 a 2100.');return}update('year',n,true)});
  $('formatInput').addEventListener('change',e=>update('format',e.target.value));$('titleInput').addEventListener('input',e=>update('title',e.target.value));$('subtitleInput').addEventListener('input',e=>update('subtitle',e.target.value));
  for(const [id,key] of [['accentInput','accent'],['inkInput','ink'],['backgroundInput','background'],['weekendInput','weekend']])$(id).addEventListener('input',e=>update(key,e.target.value));for(const [id,key] of [['captionInput','caption'],['showOtherInput','showOther'],['showFooterInput','footer']])$(id).addEventListener('change',e=>update(key,e.target.checked));
- $('kindSeg').addEventListener('click',e=>{const el=e.target.closest('button[data-kind]');if(el)update('kind',el.dataset.kind,true)});$('orientationSeg').addEventListener('click',e=>{const el=e.target.closest('button[data-o]');if(el)update('orientation',el.dataset.o)});$('styleList').addEventListener('click',e=>{const el=e.target.closest('[data-style]');if(el){s.slot=0;update('style',el.dataset.style)}});
+ $('kindSeg').addEventListener('click',e=>{const el=e.target.closest('button[data-kind]');if(el)update('kind',el.dataset.kind,true)});$('orientationSeg').addEventListener('click',e=>{const el=e.target.closest('button[data-o]');if(el)update('orientation',el.dataset.o)});$('styleList').addEventListener('click',e=>{const el=e.target.closest('button[data-style]');if(el&&layoutStyles.includes(el.dataset.style))chooseLayout({style:el.dataset.style})});
+ $('ownLayoutsInput').addEventListener('change',e=>update('independentLayouts',e.target.checked));
+ $('useSharedLayout').addEventListener('click',()=>{delete s.pageLayouts[pageLayoutKey(s.page)];render();scheduleSave()});
+ $('collageChoices').addEventListener('click',e=>{const button=e.target.closest('button[data-collage]');if(button&&Object.hasOwn(collagePresets,button.dataset.collage))chooseLayout({style:'collage',collageVariant:button.dataset.collage})});
  $('calendarStyleList').addEventListener('click',e=>{const el=e.target.closest('[data-calendar-style]');if(el)update('calendarStyle',el.dataset.calendarStyle)});
  for(const [id,key] of [['fontFamilyInput','fontFamily'],['gridLinesInput','gridLines']])$(id).addEventListener('change',e=>update(key,e.target.value));
  $('fontSizeInput').addEventListener('input',e=>update('fontSize',Number(e.target.value)));

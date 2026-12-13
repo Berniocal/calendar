@@ -6,7 +6,8 @@ Editor pro sestavení vlastního měsíčního nebo týdenního nástěnného ka
 
 - **Kalendář**: libovolný rok 1900–2100, měsíční nebo týdenní zobrazení, běžné rozměry a orientace.
 - **Jazyk**: Čeština (týden od pondělí) / English (US) (týden od neděle). Změní se názvy dnů a měsíců, formát dat i návaznost týdnů.
-- **Rozložení stránky**: šest variant fotografie a kalendáře.
+- **Rozložení stránky a fotografií**: šest stylů a šest variant Fotokoláže (jedna velká, velká vlevo nebo vpravo, panorama nahoře nebo dole, dvě panoramata). Poměry šířky k výšce se počítají pro každý rámeček podle formátu a orientace stránky.
+- **Vlastní rozložení pro každou stránku**: ve výchozím stavu platí společné rozložení. Po zaškrtnutí lze měnit právě vybranou stránku; ostatní zdědí společný výchozí styl. Vlastní nastavení a dočasně skryté fotografie zůstávají uložené v projektu. Rozložení se respektují i při exportu do PDF, poměry stran v PDF nejsou.
 - **Samostatný vzhled tabulky**: pět stylů, čtyři fonty, velikost písma, hustota mřížky a barvy. Obě nastavení lze kombinovat nezávisle.
 - **Jména a svátky**: samostatná zatržítka pro české jmeniny, americká jména, české svátky, americké federální svátky a významné dny obou zemí.
 - **Export PDF**: otevřít tisk a vybrat „Uložit jako PDF“, zapnout tisk grafiky na pozadí a dodržet měřítko 100 %; možné pro jednu stránku i celý rok.
