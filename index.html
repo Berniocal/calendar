@@ -75,7 +75,12 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .photos.collage-stack,.collage-schematic.collage-stack{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}.collage-schematic.collage-single{grid-template:1fr/1fr}
 #slotList .slot-choice span{font-variant-numeric:tabular-nums;left:0;text-align:center;padding:3px 2px}#photoRatios{margin:0 0 8px;color:#41576b;font-variant-numeric:tabular-nums;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .layout-probe{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none;width:650px}.layout-probe .sheet{width:650px;box-shadow:none}
-@media print{.layout-probe{display:none!important}}
+.preview-page-controls{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:100%}
+#openMonthSwap{min-height:36px;white-space:nowrap}#openMonthSwap[hidden]{display:none}
+#monthSwapDialog{width:min(420px,calc(100vw - 28px));border:1px solid #dce3e9;border-radius:16px;padding:20px;color:var(--navy);box-shadow:0 12px 50px #0004}
+#monthSwapDialog::backdrop{background:#1c2f439e}#monthSwapDialog h2{margin:0 0 10px;font-size:20px}#monthSwapDialog .note-explain{margin:0 0 15px}
+#monthSwapDialog .modal-actions{margin-top:8px}#monthSwapDialog button{min-height:40px}
+@media print{.layout-probe,#monthSwapDialog{display:none!important}}
 </style>
 </head>
 <body>
@@ -149,7 +154,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   <section class="control-section"><h3>Tisk a záloha</h3><div class="print-info">PDF má přesné rozměry zvoleného formátu. Export otevře tiskový dialog — v něm vyberte <strong>Uložit jako PDF</strong>, měřítko 100 % a tisk bez okrajů.</div><div style="margin-top:11px" class="extra-btns"><button class="btn sm" id="clearOverrides">Obnovit ukázkové fotky</button><button class="btn sm warn" id="clearNotes">Smazat poznámky</button></div></section>
  </aside>
  <section class="preview-area">
-  <div class="preview-top"><div><div class="eyebrow">ŽIVÝ NÁHLED <span id="previewType">/ MĚSÍČNÍ</span></div></div><div class="page-count"><button class="circle-btn" id="prevPage" aria-label="Předchozí stránka">‹</button><select class="page-selector" id="pageSelector" aria-label="Vybrat stránku"></select><button class="circle-btn" id="nextPage" aria-label="Další stránka">›</button></div></div>
+  <div class="preview-top"><div><div class="eyebrow">ŽIVÝ NÁHLED <span id="previewType">/ MĚSÍČNÍ</span></div></div><div class="preview-page-controls"><div class="page-count"><button class="circle-btn" id="prevPage" aria-label="Předchozí stránka">‹</button><select class="page-selector" id="pageSelector" aria-label="Vybrat stránku"></select><button class="circle-btn" id="nextPage" aria-label="Další stránka">›</button></div><button type="button" class="btn sm" id="openMonthSwap" aria-haspopup="dialog" hidden>Prohodit měsíce</button></div></div>
   <div class="preview-stage" id="previewStage"></div>
   <p class="preview-caption" id="previewCaption">Klikněte na fotografii pro výběr, na den pro poznámku. Obrázky lze nahrát i vložit přes Ctrl+V.</p>
   <div class="extra-btns" style="margin-top:4px"><button class="btn sm" id="printThis">PDF: jen tato stránka</button><button class="btn sm primary" id="printAll">PDF: celý kalendář</button></div>
@@ -167,6 +172,14 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   <section class="control-section"><h3>O kalendáři</h3><p class="note-explain">Měsíční kalendář vytváří 12 stran. Týdenní kalendář vytváří 52 nebo 53 stran podle roku. Náhledy amerických měst pocházejí z Wikimedia Commons. Ukázky vyžadují internet; vlastní vložené fotografie zůstávají uložené v projektu.</p><p class="copyright">Při veřejném nebo komerčním tisku zkontrolujte licenci konkrétní fotografie a případné povinné uvedení autora. <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></p></section>
  </aside>
 </main>
+<dialog id="monthSwapDialog" aria-labelledby="monthSwapTitle" aria-describedby="monthSwapHint">
+ <form id="monthSwapForm" method="dialog">
+  <h2 id="monthSwapTitle">Prohodit měsíce</h2>
+  <p id="monthSwapHint" class="note-explain"></p>
+  <label class="field"><span id="monthSwapTargetLabel">Druhý měsíc</span><select id="monthSwapTarget" required autofocus></select></label>
+  <div class="modal-actions"><button type="button" class="btn" id="monthSwapCancel">Zrušit</button><button type="submit" class="btn primary" id="monthSwapConfirm" disabled>Prohodit</button></div>
+ </form>
+</dialog>
 <dialog id="pdfOptions" style="border:1px solid #dce3e9;border-radius:16px;padding:24px;width:min(460px,90vw);color:#17263b;box-shadow:0 12px 50px #0004">
 <h2 id="pdfOptionTitle" style="margin:0 0 12px;font-size:21px"></h2>
 <p id="pdfOptionHelp" class="note-explain"></p>
@@ -327,6 +340,40 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  function fallbackImage(city,index){const buildings=Array.from({length:24},(_,i)=>{const h=20+((i*29+index*31)%76);const w=28+((i*13)%25);const x=i*52-18;const y=330-h;const windows=Array.from({length:Math.floor(h/18)},(_,r)=>`<path d="M${x+9} ${y+12+r*16}h3m11 0h3" stroke="#b4d0d9" stroke-width="2" opacity=".6"/>`).join('');return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${i%4?'#30475c':'#3f6072'}"/>${windows}`}).join('');let special='';if(city.includes('Seattle'))special='<path d="M780 298L801 161L820 298M745 220h110l-13 9h-82z" fill="#173547"/>';if(city.includes('Francisco'))special='<path d="M0 245h1100M180 245V150m620 95V150M180 173q310 120 620 0M180 170h620" fill="none" stroke="#c86c52" stroke-width="12"/>';if(city.includes('Washington'))special='<path d="M640 310v-70h165v70m-155-70q73-90 144 0M725 149v39" fill="#d5cfbd" stroke="#d5cfbd" stroke-width="10"/>';if(city.includes('Miami'))special='<path d="M175 318l-19-147m0 0q-78-60-99-7m99 7q45-65 110-28m-110 28q58-10 94 42" stroke="#163d46" stroke-width="13" fill="none"/>';const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560"><defs><linearGradient id="sky" x2=".1" y2="1"><stop stop-color="#e3c9a9"/><stop offset=".5" stop-color="#99bbc0"/><stop offset="1" stop-color="#547f93"/></linearGradient></defs><rect width="1200" height="560" fill="url(#sky)"/><circle cx="850" cy="125" r="67" fill="#fff7d4" opacity=".75"/><path d="M0 340Q400 315 800 344T1200 334V560H0" fill="#44677c"/><g>${buildings}${special}</g><rect y="365" width="1200" height="195" fill="#54798d"/><path d="M0 410q130-15 260 0t260 0t260 0t420 0" fill="none" stroke="#d0d1ba" opacity=".3" stroke-width="3"/><rect y="497" height="63" width="1200" fill="#1f3548" opacity=".45"/></svg>`;return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)};
  function samplePhoto(page,slot=0){const sample=sampleByIndex(page,slot);return {mode:slot===1?'sample-iframe':'image',src:photoURL(sample.file),caption:sample.city,fit:'cover',x:50,y:50,fallback:fallbackImage(sample.city,(page+slot)%12)}}
  function getPhoto(page,slot){const p=s.photos[keyFor(page,slot)];if(p&&typeof p==='object'){return {...samplePhoto(page,slot),...p}}return samplePhoto(page,slot)}
+ // Exchange whole photo packs, including slots hidden by the active layout.
+ function swapMonthPhotos(a,b){
+  const n=Math.max(...Object.values(collagePresets).map(({count})=>count));
+  for(let slot=0;slot<n;slot++){
+   const photoA=getPhoto(a,slot),photoB=getPhoto(b,slot);
+   for(const [month,photo] of [[a,photoB],[b,photoA]]){
+    const sample=samplePhoto(month,slot),key=keyFor(month,slot);
+    // Resolved sample photos also move. Keep no override if the photo is back at its original default.
+    if(Object.keys(photo).length===Object.keys(sample).length&&Object.entries(sample).every(([k,v])=>Object.is(v,photo[k])))delete s.photos[key];
+    else s.photos[key]=photo;
+   }
+  }
+  const keyA=pageLayoutKey(a),keyB=pageLayoutKey(b),layoutA=s.pageLayouts[keyA],layoutB=s.pageLayouts[keyB];
+  if(layoutB)s.pageLayouts[keyA]=layoutB;else delete s.pageLayouts[keyA];
+  if(layoutA)s.pageLayouts[keyB]=layoutA;else delete s.pageLayouts[keyB];
+ }
+ const monthSwapText=()=>s.locale==='en-US'?{
+  title:'Swap months',target:'Other month',placeholder:'Choose a month',cancel:'Cancel',action:'Swap',
+  hint:month=>`Swap all photos in ${month}, including crops, captions and any custom layout, with another month. Dates and notes stay put.`,
+  done:(a,b)=>`Photos and layouts swapped: ${a} ↔ ${b}.`
+ }:{
+  title:'Prohodit měsíce',target:'Druhý měsíc',placeholder:'Vyberte měsíc',cancel:'Zrušit',action:'Prohodit',
+  hint:month=>`${month}: všechny fotky včetně ořezů, popisků a vlastního rozložení se vymění s druhým měsícem. Data a poznámky zůstanou na místě.`,
+  done:(a,b)=>`Fotky a rozložení prohozeny: ${a} ↔ ${b}.`
+ };
+ function openMonthSwap(){
+  if(s.kind!=='monthly')return;
+  const dialog=$('monthSwapDialog'),target=$('monthSwapTarget'),t=monthSwapText();
+  $('monthSwapTitle').textContent=t.title;$('monthSwapHint').textContent=t.hint(pageTitle(s.page));
+  $('monthSwapTargetLabel').textContent=t.target;$('monthSwapCancel').textContent=t.cancel;$('monthSwapConfirm').textContent=t.action;
+  target.replaceChildren(new Option(t.placeholder,''));
+  for(let month=0;month<pagesCount();month++)if(month!==s.page)target.add(new Option(pageTitle(month),month));
+  target.value='';$('monthSwapConfirm').disabled=true;dialog.showModal();
+ }
  function pageLabel(page){return F.pageLabel(s,page,isoWeekStart)}
  function sheetDims(){let [w,h]=formats[s.format]||formats.A4;if(s.orientation==='landscape')return [Math.max(w,h),Math.min(w,h)];return [Math.min(w,h),Math.max(w,h)]}
  function currentPhoto(){return getPhoto(s.page,s.slot)}
@@ -406,7 +453,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   const [w,h]=sheetDims();const stage=$('previewStage');stage.innerHTML=sheetHTML(s.page);stage.style.setProperty('--page-ratio',String(w/h));stage.querySelector('.sheet').style.setProperty('--screen-max',w>=h?'820px':'600px');setupImages(stage);
   renderLayoutControls(layout);document.querySelectorAll('#kindSeg button').forEach(el=>el.classList.toggle('active',el.dataset.kind===s.kind));document.querySelectorAll('#orientationSeg button').forEach(el=>el.classList.toggle('active',el.dataset.o===s.orientation));
   const selector=$('pageSelector'),last=selector.dataset.cache||'';const cache=`${s.year}:${s.kind}:${s.locale}`;if(last!==cache){selector.innerHTML=Array.from({length:pagesCount()},(_,i)=>`<option value="${i}">${esc(pageLabel(i))}</option>`).join('');selector.dataset.cache=cache;}selector.value=String(s.page);$('prevPage').disabled=s.page===0;$('nextPage').disabled=s.page===pagesCount()-1;$('previewType').textContent=s.kind==='monthly'?'/ MĚSÍČNÍ':'/ TÝDENNÍ';
-  $('pageSelector').title=`${pagesCount()} stran`;
+  $('pageSelector').title=`${pagesCount()} stran`;$('openMonthSwap').hidden=s.kind!=='monthly';$('openMonthSwap').textContent=monthSwapText().title;
   const ratios=frameRatios(layout),en=s.locale==='en-US';
   $('slotList').innerHTML=Array.from({length:n},(_,i)=>{const p=getPhoto(s.page,i),fall=p.fallback||fallbackImage(p.caption,i),ratio=ratios[i]||'—';return `<button type="button" class="slot-choice ${i===s.slot?'selected':''}" data-slot="${i}" aria-label="${en?'Select photo':'Vybrat fotografii'} ${i+1}: ${attr(ratio)}" aria-pressed="${i===s.slot}" style="background-image:url('${fall}');background-size:cover;background-position:center">${imgHTML(p.src,fall)}<span>${i+1} · ${esc(ratio)}</span></button>`}).join('');setupImages($('slotList'));refreshRatios(stage.querySelector('.photo-slot.selected'),currentPhoto());
   const p=currentPhoto();$('activeSlotText').textContent=`Vybraná fotografie ${s.slot+1}`;$('cityCaption').value=p.caption||'';$('photoURL').value=p.src?.startsWith('data:')?'':(p.src||'');$('fitInput').value=p.fit||'cover';$('posX').value=String(p.x??50);$('posY').value=String(p.y??50);$('photoModes').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.mode===remoteMode));
@@ -461,6 +508,15 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  for(const [id,key] of [['czNamesInput','czNames'],['usNamesInput','usNames'],['czHolidaysInput','czHolidays'],['czCatholicInput','czCatholic'],['usHolidaysInput','usHolidays'],['czImportantInput','czImportant'],['usImportantInput','usImportant']])$(id).addEventListener('change',e=>update(key,e.target.checked));
  $('localeSeg').addEventListener('click',e=>{const el=e.target.closest('[data-locale]');if(!el||el.dataset.locale===s.locale)return;const original=s.locale;const isCZPreset=original==='cs'&&s.czNames&&s.czHolidays&&!s.usNames&&!s.usHolidays;const isUSPreset=original==='en-US'&&s.usNames&&s.usHolidays&&!s.czNames&&!s.czHolidays;if(isCZPreset&&el.dataset.locale==='en-US'){s.czNames=false;s.czHolidays=false;s.usNames=true;s.usHolidays=true}else if(isUSPreset&&el.dataset.locale==='cs'){s.czNames=true;s.czHolidays=true;s.usNames=false;s.usHolidays=false}update('locale',el.dataset.locale,true);renderControls()});
  $('pageSelector').addEventListener('change',e=>update('page',+e.target.value));$('prevPage').addEventListener('click',()=>update('page',Math.max(0,s.page-1)));$('nextPage').addEventListener('click',()=>update('page',Math.min(pagesCount()-1,s.page+1)));
+ $('openMonthSwap').addEventListener('click',openMonthSwap);
+ $('monthSwapTarget').addEventListener('change',e=>{$('monthSwapConfirm').disabled=e.target.value===''});
+ $('monthSwapCancel').addEventListener('click',()=>$('monthSwapDialog').close());
+ $('monthSwapForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const raw=$('monthSwapTarget').value,a=s.page,b=Number(raw);
+  if(!$('monthSwapDialog').open||s.kind!=='monthly'||raw===''||!Number.isInteger(b)||b<0||b>=pagesCount()||a===b)return;
+  swapMonthPhotos(a,b);$('monthSwapDialog').close();render();scheduleSave();toast(monthSwapText().done(pageTitle(a),pageTitle(b)));
+ });
  $('previewStage').addEventListener('click',e=>{const photo=e.target.closest('.photo-slot');if(photo){update('slot',+photo.dataset.slot);return}const day=e.target.closest('[data-date]');if(day)startNote(day.dataset.date)});
  $('slotList').addEventListener('click',e=>{const slot=e.target.closest('[data-slot]');if(slot)update('slot',Number(slot.dataset.slot))});
  $('photoModes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;remoteMode=b.dataset.mode;render()});
