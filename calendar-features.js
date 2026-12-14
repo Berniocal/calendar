@@ -113,7 +113,6 @@ function dayItems(d,s){const items=nameOfDay(d,s);const events=buildYear(d.getUT
 const shortCs={
   'Nový rok / Den obnovy samostatného českého státu':['Nový rok / Obnova ČR'],
   'Den vzniku samostatného československého státu':['Vznik Československa','Vznik ČSR','ČSR 1918'],
-  'Den boje za svobodu a demokracii a Mezinárodní den studentstva':['Svoboda, demokracie / Den studentstva','Svoboda, demokr. / Studenti'],
   'Den upálení mistra Jana Husa':['Den mistra Jana Husa','Jan Hus'],
   'Den památky obětí komunistického režimu':'Oběti komunismu',
   'Den památky obětí holocaustu':'Oběti holocaustu',
@@ -127,8 +126,6 @@ const shortCs={
   'Den české státnosti':'Státnost ČR',
   'Cyril a Metoděj':'Cyril, Metoděj',
   '1. neděle adventní':'1. neděle adventu',
-  'Nanebevzetí Panny Marie':'Nanebevzetí P. Marie',
-  'Nanebevstoupení Páně':'Nanebevstoupení',
   'Velikonoční pondělí':'Velik. pondělí',
   'Velikonoční neděle':'Velik. neděle',
   'Boží hod velikonoční':'Boží hod velik.',
@@ -167,6 +164,13 @@ const shortEn={
   'Veterans Remembrance Day':['War Veterans','CZ Veterans']
  };
 
+// Calendar-grid labels requested by the owner. The day detail still carries
+// the full official name, including the two observances on 17 November.
+const fixedCsGridLabels={
+ 'Nanebevstoupení Páně':'Nanebevstoupení',
+ 'Nanebevzetí Panny Marie':'Nanebevzetí P.M.',
+ 'Den boje za svobodu a demokracii a Mezinárodní den studentstva':'Den svobody'
+};
 function labelOptions(item,s){
  const short=(isEn(s)?shortEn:shortCs)[item.text];
  const names=item.kind==='name-cz'||item.kind==='name-us';
@@ -175,7 +179,11 @@ function labelOptions(item,s){
 function extraHTML(d,s,esc,weekly=false){
  const items=dayItems(d,s);if(!items.length)return '';
  const title=items.map(x=>x.title).join(' • ');
- return `<span class="day-extras${weekly?' week-extras':''}" title="${esc(title)}">${items.map(item=>`<span class="day-extra ${item.kind}" title="${esc(item.title)}" data-labels="${esc(JSON.stringify(labelOptions(item,s)))}">${esc(item.text)}</span>`).join('')}</span>`;
+ return `<span class="day-extras${weekly?' week-extras':''}" title="${esc(title)}">${items.map(item=>{
+  const fixed=!isEn(s)?fixedCsGridLabels[item.text]:null;
+  const labels=fixed?[fixed]:labelOptions(item,s);
+  return `<span class="day-extra ${item.kind}" title="${esc(item.title)}" data-labels="${esc(JSON.stringify(labels))}"${fixed?' data-one-line':''}>${esc(fixed||item.text)}</span>`;
+ }).join('')}</span>`;
 }
 
 let labelCanvas;
@@ -209,13 +217,12 @@ function labelTextShapes(choices,font,measure,width,wrap=true){
  return shapes;
 }
 // In a grid, entries stack. In a weekly view they can share a line.
-function occupied(shapes,width,rowGap,colGap,inline,positions){
+function occupied(shapes,width,rowGap,colGap,inline){
  if(!shapes.length)return 0;
  if(!inline)return shapes.reduce((h,x)=>h+x.height,0)+rowGap*(shapes.length-1);
  let height=0,col=0,row=0;
  for(const x of shapes){
   if(col&&col+colGap+x.width>width){height+=row+rowGap;col=0;row=0;}
-  if(positions)positions.push({x:col+(col?colGap:0),y:height});
   col+=(col?colGap:0)+x.width;row=Math.max(row,x.height);
  }
  return height+row;
@@ -237,6 +244,19 @@ function chooseLabels(options,{width,space,rowGap,colGap,inline}){
  }
  return picked;
 }
+// Return the size and result together, so very tight cells still render
+// complete text instead of dropping entries or showing an overflow counter.
+function fitScale(attempt){
+ for(const scale of [1,.93,.84,.74,.62]){
+  const result=attempt(scale);if(result)return {scale,result};
+ }
+ let lower=0,upper=.62,best=null;
+ for(let i=0;i<16;i++){
+  const scale=(lower+upper)/2,result=attempt(scale);
+  if(result){lower=scale;best={scale,result};}else upper=scale;
+ }
+ return best;
+}
 function fitCalendarLabels(root){
  const rows=[...root.querySelectorAll('.datecell .day-extras,.week-details .day-extras')];
  const grids=[...root.querySelectorAll('.month-grid')];
@@ -245,24 +265,38 @@ function fitCalendarLabels(root){
   const inline=row.classList.contains('week-extras');
   const cell=row.closest('.datecell,.week-day');
   const items=[...row.querySelectorAll('.day-extra')];
-  // Measure the unfitted geometry again after a resize or font change.
   delete cell.dataset.labelMode;
   for(const label of items){label.style.removeProperty('--fit-scale');label.style.removeProperty('--fit-line');}
   return {row,inline,cell,items};
  });
- // A very shallow grid (for example a wide panoramic page with an enlarged
- // title) may need smaller date digits. Apply one cap per MONTH, not per cell.
- for(const grid of grids)grid.style.removeProperty('--date-number-limit');
+ // Keep one number size for the whole grid, reserving room below the
+ // date for names and events even on an especially shallow print format.
+ for(const grid of grids){
+  grid.style.removeProperty('--date-number-limit');
+  if(grid.closest('.sheet'))delete grid.closest('.sheet').dataset.shallowMonth;
+ }
+ // Give a shallow grid the space it needs by compacting its surrounding
+ // heading/margins, not by moving individual days or changing photo crops.
+ const shallow=grids.flatMap(grid=>{
+  const sheet=grid.closest('.sheet'),cell=grid.querySelector('.datecell');
+  if(!sheet||!cell)return [];
+  const w=sheet.getBoundingClientRect().width,h=cell.getBoundingClientRect().height;
+  const density=grid.querySelector('.name-cz')&&grid.querySelector('.name-us') ? .056 : .039;
+  return w>0&&h>0&&h<density*w?[sheet]:[];
+ });
+ for(const sheet of shallow)sheet.dataset.shallowMonth='true';
  const limits=grids.flatMap(grid=>{
   const num=grid.querySelector('.date-number');if(!num)return [];
   const cell=num.parentElement,box=cell.getBoundingClientRect();
   if(!box.height)return [];
   const style=getComputedStyle(cell),size=px(getComputedStyle(num).fontSize);
   if(!size)return [];
-  const nr=document.createRange();nr.selectNodeContents(num);
-  const heightPerPx=Math.max(1,num.getBoundingClientRect().height/size,nr.getBoundingClientRect().height/size);
+  const range=document.createRange();range.selectNodeContents(num);
+  const heightPerPx=Math.max(1,num.getBoundingClientRect().height/size,range.getBoundingClientRect().height/size);
   const room=box.height-px(style.borderTopWidth)-px(style.borderBottomWidth)-px(style.paddingTop);
-  const limit=Math.max(.6,(room*.81-.6)/heightPerPx);
+  const bothNames=grid.querySelector('.name-cz')&&grid.querySelector('.name-us');
+  const share=grid.querySelector('.day-extra') ? (bothNames ? .42 : .51) : .81;
+  const limit=Math.max(.6,(room*share-.6)/heightPerPx);
   return size>limit?[{grid,limit}]:[];
  });
  for(const {grid,limit} of limits)grid.style.setProperty('--date-number-limit',limit+'px');
@@ -270,112 +304,105 @@ function fitCalendarLabels(root){
  labelCanvas??=document.createElement('canvas').getContext('2d');
  if(!labelCanvas)return;
  const shapesCache=new Map();
- const measure=(k,size,str)=>{
-  labelCanvas.font=`${k.fontStyle} ${k.fontWeight} ${size}px ${k.fontFamily}`;
-  return labelCanvas.measureText(str).width+px(k.letterSpacing)*Array.from(str).length;
- };
  const measured=(k,width,scale,leading,wrap)=>{
   const size=k.size*scale,line=size*leading;
-  const key=JSON.stringify([k.choices,k.fontFamily,k.fontWeight,k.fontStyle,k.letterSpacing,width,size,line,wrap]);
+  const key=JSON.stringify([k.choices,k.family,k.weight,k.style,k.spacing,width,size,line,wrap&&!k.oneLine]);
   if(shapesCache.has(key))return shapesCache.get(key);
-  const shapes=labelTextShapes(k.choices,{line},str=>measure(k,size,str),width,wrap);
+  labelCanvas.font=`${k.style} ${k.weight} ${size}px ${k.family}`;
+  const measure=str=>labelCanvas.measureText(str).width+k.spacing*Array.from(str).length;
+  const shapes=labelTextShapes(k.choices,{line},measure,width,wrap&&!k.oneLine);
   shapesCache.set(key,shapes);
   return shapes;
  };
  const fontInfo=label=>{
   const k=getComputedStyle(label);
-  return {size:px(k.fontSize),fontFamily:k.fontFamily,fontWeight:k.fontWeight,fontStyle:k.fontStyle,letterSpacing:k.letterSpacing};
+  return {size:px(k.fontSize),family:k.fontFamily,weight:k.fontWeight,style:k.fontStyle,spacing:px(k.letterSpacing),
+          choices:JSON.parse(label.dataset.labels),oneLine:label.hasAttribute('data-one-line'),isName:label.matches('.name-cz,.name-us')};
  };
- const updates=records.flatMap(({row,inline,cell,items})=>{
-  const cellBox=cell.getBoundingClientRect();
-  if(!(cellBox.width>0&&cellBox.height>0))return [];
-  const cs=getComputedStyle(cell), rs=getComputedStyle(row);
+ const writeLabel=(label,shape,actualSize,baseSize,leading)=>{
+  label.textContent=shape.text;
+  label.style.setProperty('--fit-scale',String(actualSize/baseSize));
+  label.style.setProperty('--fit-line',actualSize*leading+'px');
+ };
+ // Batch all geometry reads before writing any labels to avoid forced
+ // layout on each date, and group the namedays by their month grid.
+ const months=new Map(),weekly=[];
+ for(const meta of records){
+  const {row,inline,cell,items}=meta,box=cell.getBoundingClientRect();
+  if(!(box.width>0&&box.height>0))continue;
+  const cs=getComputedStyle(cell),rs=getComputedStyle(row);
+  const fonts=items.map(fontInfo);
   const note=cell.querySelector(inline?'.week-note':'.note');
-  const num=cell.querySelector(inline?'.week-no':'.date-number');
-  const font=items.map(label=>({...fontInfo(label),choices:JSON.parse(label.dataset.labels)}));
-  const leading=1.18,denseLeading=1.08;
   const allowance=note?px(getComputedStyle(note).lineHeight)+px(getComputedStyle(note).marginTop)+px(cs.rowGap):0;
-  let modes;
   if(inline){
-   const box=row.parentElement.getBoundingClientRect();
-   const width=Math.max(1,box.width-.65), space=Math.max(1,box.height-.7);
-   modes=[{name:'normal',width,space,inline,leading,rowGap:px(rs.rowGap)+.08,colGap:px(rs.columnGap)+.14},
-          {name:'tight',width,space,inline,leading:denseLeading,rowGap:.23,colGap:Math.max(.4,px(rs.columnGap)*.65)+.14}];
-  }else{
-   const dateTop=px(cs.paddingTop),dateLeft=px(cs.paddingLeft),dateBottom=num.getBoundingClientRect().bottom;
-   const cellWidth=cellBox.width-px(cs.borderLeftWidth)-px(cs.borderRightWidth);
-   const innerBottom=cellBox.bottom-px(cs.borderBottomWidth);
-   const width=Math.max(1,cellWidth-dateLeft-px(cs.paddingRight)-.5);
-   const free=innerBottom-px(cs.paddingBottom)-dateBottom-px(cs.rowGap)-.6;
-   const cellHeight=cellBox.height-px(cs.borderTopWidth)-px(cs.borderBottomWidth);
-   const pad=Math.min(Math.max(.36,cellHeight*.065),1.7);
-   // Measure the glyphs, not the stretched number block. Compact layouts
-   // use the space around the existing date, never a different date inset
-   // or font. This keeps the number baselines identical across the week.
-   const digits=document.createRange();digits.selectNodeContents(num);
-   const gutter=digits.getBoundingClientRect().width+Math.max(.8,px(getComputedStyle(num).fontSize)*.20);
-   const denseStart=Math.min(dateLeft,pad);
-   const sideStart=dateLeft+gutter;
-   const tightWidth=Math.max(1,cellWidth-denseStart-pad-.5);
-   const sideWidth=Math.max(1,cellWidth-sideStart-pad-.5);
-   const sideTop=Math.max(dateTop,pad);
-   const sideHeight=Math.max(1,cellHeight-sideTop-pad-.6);
-   const common={dateTop,dateLeft,inline,leading:denseLeading,rowGap:.2,colGap:0};
-   const side={...common,shift:sideStart-dateLeft,down:sideTop-dateTop,width:sideWidth,space:sideHeight};
-   modes=[{name:'normal',width,space:free,inline,leading,rowGap:px(rs.rowGap)+.09,colGap:0},
-          {...common,name:'tight',shift:denseStart-dateLeft,down:0,width:tightWidth,space:innerBottom-dateBottom-pad-.7},
-          {...side,name:'beside'},
-          {...side,name:'packed',down:pad-dateTop,space:Math.max(1,cellHeight-2*pad-.6),inline:true,colGap:Math.max(1,cellBox.width*.038)+.55}];
+   const b=row.parentElement.getBoundingClientRect(),width=Math.max(1,b.width-.8),space=Math.max(1,b.height-.9);
+   weekly.push({...meta,fonts,allowance,modes:[
+    {name:'normal',width,space,inline,leading:1.18,rowGap:px(rs.rowGap)+.1,colGap:px(rs.columnGap)+.2},
+    {name:'tight',width,space,inline,leading:1.08,rowGap:.24,colGap:Math.max(.4,px(rs.columnGap)*.65)+.2}
+   ]});
+   continue;
   }
-  const attempt=(mode,scale)=>{
-   const options=font.map(k=>measured(k,mode.width,scale,mode.leading,!mode.inline));
-   const labels=(allowance>0&&chooseLabels(options,{...mode,space:mode.space-allowance}))||chooseLabels(options,mode);
-   return labels?{mode,scale,labels}:null;
-  };
-  // Prefer the familiar arrangement where it fits. On crowded days first
-  // reclaim padding, then use space beside the date instead of hiding a label.
-  let fit=null;
-  for(const scale of [1,.94,.87,.79,.69]){
-   for(const mode of modes){if(mode.name==='packed'&&scale>.79)continue;fit=attempt(mode,scale);if(fit)break;}
-   if(fit)break;
-  }
-  // With every built-in label enabled or tiny print cells, search for the
-  // largest working scale. There is deliberately no "show a prefix" fallback.
-  if(!fit){
-   for(const mode of modes.slice(1)){
-    let upper=.69,lower=0,best=null;
-    for(let i=0;i<16;i++){
-     const mid=(upper+lower)/2,candidate=attempt(mode,mid);
-     if(candidate){best=candidate;lower=mid;}else upper=mid;
-    }
-    if(best&&(!fit||best.scale>fit.scale))fit=best;
+  const num=cell.querySelector('.date-number'),grid=cell.closest('.month-grid');
+  const width=Math.max(1,box.width-px(cs.paddingLeft)-px(cs.paddingRight)-px(cs.borderLeftWidth)-px(cs.borderRightWidth)-.57);
+  const before=px(cs.rowGap),rowGap=px(rs.rowGap)+.10;
+  const space=box.bottom-px(cs.borderBottomWidth)-num.getBoundingClientRect().bottom-before-.78;
+  const names=fonts.filter(x=>x.isName),events=fonts.filter(x=>!x.isName);
+  const eventReserve=events.length
+   ?Math.min(space*(events.length>2?.56:.49),(Math.min(5.1,Math.min(...events.map(x=>x.size))*.72)*1.13+rowGap)*events.length)
+   :0;
+  const record={...meta,fonts,names,events,width,space,rowGap,allowance,eventReserve};
+  if(!months.has(grid)) months.set(grid,[]);
+  months.get(grid).push(record);
+ }
+ for(const days of months.values()){
+  const nameLeading=1.18,eventLeading=1.12;
+  // Same name size, line height, and starting point for the whole month.
+  // Longer names may wrap, but the first line never jumps or shrinks for a holiday.
+  const monthFit=fitScale(scale=>{
+   const layout=[];
+   for(const c of days){
+    const choices=c.names.map(k=>measured(k,c.width,scale,nameLeading,true));
+    const picked=chooseLabels(choices,{...c,inline:false,space:c.space-c.eventReserve});
+    if(!picked)return null;
+    layout.push(picked);
    }
-  }
-  return fit?[{cell,row,items,font,fit}]:[];
- });
- for(const {cell,row,items,font,fit:{mode,scale,labels}} of updates){
-  cell.dataset.labelMode=mode.name;
-  if(mode.dateTop!==undefined){
-   cell.style.setProperty('--date-top',mode.dateTop+'px');
-   cell.style.setProperty('--date-left',mode.dateLeft+'px');
-   row.style.setProperty('--dense-shift',mode.shift+'px');
-   row.style.setProperty('--dense-down',mode.down+'px');
-   row.style.setProperty('--dense-width',mode.width+'px');
-  }
-  if(mode.inline)row.style.setProperty('--dense-col-gap',Math.max(0,mode.colGap-.15)+'px');
-  let positions;
-  if(mode.name==='packed'){
-   // Use the fitted line plan rather than asking flexbox to wrap it again.
-   // Slight glyph/advance rounding must not send the last entry to a new row.
-   positions=[];
-   row.style.setProperty('--packed-label-height',occupied(labels,mode.width,mode.rowGap,mode.colGap,true,positions)+'px');
-  }
-  items.forEach((label,i)=>{
-   if(positions){label.style.setProperty('--packed-label-x',positions[i].x+'px');label.style.setProperty('--packed-label-y',positions[i].y+'px');}
-   label.textContent=labels[i].text;
-   label.style.setProperty('--fit-scale',String(scale));
-   label.style.setProperty('--fit-line',font[i].size*scale*mode.leading+'px');
+   return layout;
   });
+  if(!monthFit)continue;
+  const nameRef=(days.find(c=>c.names.length)?.names[0]?.size??0)*monthFit.scale;
+  days.forEach((c,i)=>{
+   const names=monthFit.result[i];
+   const used=occupied(names,c.width,c.rowGap,0,false)+(names.length&&c.events.length?c.rowGap:0);
+   const area={...c,inline:false,space:c.space-used};
+   // Use smaller holiday type below the names. Preserve full ordinary
+   // labels where possible, but prefer a compact form over three lines.
+   const fonts=c.events.map(k=>({...k,size:Math.min(k.size*.89,nameRef?nameRef*.88:Infinity)}));
+   const tryEvents=scale=>{
+    const candidates=fonts.map(k=>measured(k,c.width,scale,eventLeading,true));
+    const pick=options=>chooseLabels(options,{...area,space:area.space-c.allowance})||chooseLabels(options,area);
+    return pick(candidates.map(options=>options.filter(x=>x.text.split('\n').length<=2)))||pick(candidates);
+   };
+   const eventFit=fitScale(tryEvents);
+   if(!eventFit)return;
+   c.cell.dataset.labelMode='stack';
+   names.forEach((shape,j)=>writeLabel(c.items[j],shape,c.names[j].size*monthFit.scale,c.names[j].size,nameLeading));
+   eventFit.result.forEach((shape,j)=>writeLabel(c.items[names.length+j],shape,fonts[j].size*eventFit.scale,c.events[j].size,eventLeading));
+  });
+ }
+ for(const {row,cell,items,fonts,allowance,modes} of weekly){
+  const fit=fitScale(scale=>{
+   for(const mode of modes){
+    const options=fonts.map(k=>measured(k,mode.width,scale,mode.leading,false));
+    const labels=(allowance>0&&chooseLabels(options,{...mode,space:mode.space-allowance}))||chooseLabels(options,mode);
+    if(labels)return {mode,labels};
+   }
+   return null;
+  });
+  if(!fit)continue;
+  const {mode,labels}=fit.result;
+  cell.dataset.labelMode=mode.name;
+  row.style.setProperty('--dense-col-gap',Math.max(0,mode.colGap-.2)+'px');
+  labels.forEach((shape,i)=>writeLabel(items[i],shape,fonts[i].size*fit.scale,fonts[i].size,mode.leading));
  }
 }
 function hasPublicHoliday(d,s){return dayItems(d,s).some(x=>x.kind==='cz-holiday'||x.kind==='us-holiday')}

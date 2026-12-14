@@ -103,8 +103,13 @@ test('all enabled entries, including namedays paired with movable holidays, reac
  assert.match(may,/Nanebevstoupení Páně/);
  assert.match(may,/&quot;Nanebevstoupení&quot;/);
  assert.doesNotMatch(may,/&quot;Vstoupení Páně&quot;/);
+ assert.match(may,/>Nanebevstoupení<\/span>/);
+ const august=F.monthMarkup(s,7,esc,d=>d.toISOString().slice(0,10)).match(/data-date="2027-08-15".*?<\/div>/)[0];
+ assert.match(august,/>Nanebevzetí P\.M\.<\/span>/);
+ assert.match(august,/title="Nanebevzetí Panny Marie"/);
  const november=F.monthMarkup(s,10,esc,d=>d.toISOString().slice(0,10)).match(/data-date="2027-11-17".*?<\/div>/)[0];
- assert.match(november,/Svoboda, demokracie \/ Den studentstva/);
+ assert.match(november,/Den svobody/);
+ assert.match(november,/Mezinárodní den studentstva/);
  const january=F.monthMarkup(s,0,esc,d=>d.toISOString().slice(0,10)).match(/data-date="2027-01-01".*?<\/div>/)[0];
  assert.match(january,/Nový rok \/ Obnova ČR/);
 });
