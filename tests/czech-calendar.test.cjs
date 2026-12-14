@@ -99,6 +99,10 @@ test('all enabled entries, including namedays paired with movable holidays, reac
  ]){
   assert.deepEqual(day(date,s).filter(x=>!x.kind.startsWith('us-')&&x.kind!=='name-us').map(x=>x.text),expected,date);
  }
+ const may=F.monthMarkup(s,4,esc,d=>d.toISOString().slice(0,10)).match(/data-date="2027-05-06".*?<\/div>/)[0];
+ assert.match(may,/Nanebevstoupení Páně/);
+ assert.match(may,/&quot;Nanebevstoupení&quot;/);
+ assert.doesNotMatch(may,/&quot;Vstoupení Páně&quot;/);
  const november=F.monthMarkup(s,10,esc,d=>d.toISOString().slice(0,10)).match(/data-date="2027-11-17".*?<\/div>/)[0];
  assert.match(november,/Svoboda, demokracie \/ Den studentstva/);
  const january=F.monthMarkup(s,0,esc,d=>d.toISOString().slice(0,10)).match(/data-date="2027-01-01".*?<\/div>/)[0];

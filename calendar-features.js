@@ -128,7 +128,7 @@ const shortCs={
   'Cyril a Metoděj':'Cyril, Metoděj',
   '1. neděle adventní':'1. neděle adventu',
   'Nanebevzetí Panny Marie':'Nanebevzetí P. Marie',
-  'Nanebevstoupení Páně':['Vstoupení Páně','Nanebevst. Páně'],
+  'Nanebevstoupení Páně':'Nanebevstoupení',
   'Velikonoční pondělí':'Velik. pondělí',
   'Velikonoční neděle':'Velik. neděle',
   'Boží hod velikonoční':'Boží hod velik.',
@@ -149,7 +149,7 @@ const shortEn={
   'Juneteenth National Independence Day':'Juneteenth',
   'Washington’s Birthday (Presidents’ Day)':'Presidents’ Day',
   'Martin Luther King Jr. Day':'MLK Day',
-  'Columbus Day / Indigenous Peoples’ Day':'Columbus / Indigenous Peoples’ Day',
+  'Columbus Day / Indigenous Peoples’ Day':['Columbus / Indigenous Peoples’ Day','Columbus / Indigenous','Columbus / Indig.'],
   'New Year’s Day (observed)':'New Year’s (obs.)',
   'Independence Day (observed)':'Independence Day (obs.)',
   'Christmas Day (observed)':'Christmas (obs.)',
@@ -209,12 +209,13 @@ function labelTextShapes(choices,font,measure,width,wrap=true){
  return shapes;
 }
 // In a grid, entries stack. In a weekly view they can share a line.
-function occupied(shapes,width,rowGap,colGap,inline){
+function occupied(shapes,width,rowGap,colGap,inline,positions){
  if(!shapes.length)return 0;
  if(!inline)return shapes.reduce((h,x)=>h+x.height,0)+rowGap*(shapes.length-1);
  let height=0,col=0,row=0;
  for(const x of shapes){
   if(col&&col+colGap+x.width>width){height+=row+rowGap;col=0;row=0;}
+  if(positions)positions.push({x:col+(col?colGap:0),y:height});
   col+=(col?colGap:0)+x.width;row=Math.max(row,x.height);
  }
  return height+row;
@@ -238,9 +239,8 @@ function chooseLabels(options,{width,space,rowGap,colGap,inline}){
 }
 function fitCalendarLabels(root){
  const rows=[...root.querySelectorAll('.datecell .day-extras,.week-details .day-extras')];
- if(!rows.length)return;
- labelCanvas??=document.createElement('canvas').getContext('2d');
- if(!labelCanvas)return;
+ const grids=[...root.querySelectorAll('.month-grid')];
+ if(!rows.length&&!grids.length)return;
  const records=rows.map(row=>{
   const inline=row.classList.contains('week-extras');
   const cell=row.closest('.datecell,.week-day');
@@ -250,6 +250,25 @@ function fitCalendarLabels(root){
   for(const label of items){label.style.removeProperty('--fit-scale');label.style.removeProperty('--fit-line');}
   return {row,inline,cell,items};
  });
+ // A very shallow grid (for example a wide panoramic page with an enlarged
+ // title) may need smaller date digits. Apply one cap per MONTH, not per cell.
+ for(const grid of grids)grid.style.removeProperty('--date-number-limit');
+ const limits=grids.flatMap(grid=>{
+  const num=grid.querySelector('.date-number');if(!num)return [];
+  const cell=num.parentElement,box=cell.getBoundingClientRect();
+  if(!box.height)return [];
+  const style=getComputedStyle(cell),size=px(getComputedStyle(num).fontSize);
+  if(!size)return [];
+  const nr=document.createRange();nr.selectNodeContents(num);
+  const heightPerPx=Math.max(1,num.getBoundingClientRect().height/size,nr.getBoundingClientRect().height/size);
+  const room=box.height-px(style.borderTopWidth)-px(style.borderBottomWidth)-px(style.paddingTop);
+  const limit=Math.max(.6,(room*.81-.6)/heightPerPx);
+  return size>limit?[{grid,limit}]:[];
+ });
+ for(const {grid,limit} of limits)grid.style.setProperty('--date-number-limit',limit+'px');
+ if(!rows.length)return;
+ labelCanvas??=document.createElement('canvas').getContext('2d');
+ if(!labelCanvas)return;
  const shapesCache=new Map();
  const measure=(k,size,str)=>{
   labelCanvas.font=`${k.fontStyle} ${k.fontWeight} ${size}px ${k.fontFamily}`;
@@ -273,7 +292,7 @@ function fitCalendarLabels(root){
   const cs=getComputedStyle(cell), rs=getComputedStyle(row);
   const note=cell.querySelector(inline?'.week-note':'.note');
   const num=cell.querySelector(inline?'.week-no':'.date-number');
-  const nk=fontInfo(num), font=items.map(label=>({...fontInfo(label),choices:JSON.parse(label.dataset.labels)}));
+  const font=items.map(label=>({...fontInfo(label),choices:JSON.parse(label.dataset.labels)}));
   const leading=1.18,denseLeading=1.08;
   const allowance=note?px(getComputedStyle(note).lineHeight)+px(getComputedStyle(note).marginTop)+px(cs.rowGap):0;
   let modes;
@@ -283,20 +302,30 @@ function fitCalendarLabels(root){
    modes=[{name:'normal',width,space,inline,leading,rowGap:px(rs.rowGap)+.08,colGap:px(rs.columnGap)+.14},
           {name:'tight',width,space,inline,leading:denseLeading,rowGap:.23,colGap:Math.max(.4,px(rs.columnGap)*.65)+.14}];
   }else{
-   const width=Math.max(1,cellBox.width-px(cs.paddingLeft)-px(cs.paddingRight)-px(cs.borderLeftWidth)-px(cs.borderRightWidth)-.5);
-   const free=cellBox.bottom-px(cs.paddingBottom)-px(cs.borderBottomWidth)-num.getBoundingClientRect().bottom-px(cs.rowGap)-.6;
+   const dateTop=px(cs.paddingTop),dateLeft=px(cs.paddingLeft),dateBottom=num.getBoundingClientRect().bottom;
+   const cellWidth=cellBox.width-px(cs.borderLeftWidth)-px(cs.borderRightWidth);
+   const innerBottom=cellBox.bottom-px(cs.borderBottomWidth);
+   const width=Math.max(1,cellWidth-dateLeft-px(cs.paddingRight)-.5);
+   const free=innerBottom-px(cs.paddingBottom)-dateBottom-px(cs.rowGap)-.6;
    const cellHeight=cellBox.height-px(cs.borderTopWidth)-px(cs.borderBottomWidth);
    const pad=Math.min(Math.max(.36,cellHeight*.065),1.7);
-   const denseHeight=Math.max(1,cellHeight-2*pad-.6);
-   const dateSize=Math.min(nk.size*.94,denseHeight*.33);
-   const dateSpace=measure(nk,dateSize,num.textContent)+Math.max(.8,dateSize*.2);
-   const denseWidth=Math.max(width,cellBox.width-px(cs.borderLeftWidth)-px(cs.borderRightWidth)-2*pad-.5);
-   const common={pad,dateSize,dateSpace,inline,leading:denseLeading,rowGap:.2,colGap:0};
-   const sideWidth=Math.max(1,denseWidth-dateSpace);
+   // Measure the glyphs, not the stretched number block. Compact layouts
+   // use the space around the existing date, never a different date inset
+   // or font. This keeps the number baselines identical across the week.
+   const digits=document.createRange();digits.selectNodeContents(num);
+   const gutter=digits.getBoundingClientRect().width+Math.max(.8,px(getComputedStyle(num).fontSize)*.20);
+   const denseStart=Math.min(dateLeft,pad);
+   const sideStart=dateLeft+gutter;
+   const tightWidth=Math.max(1,cellWidth-denseStart-pad-.5);
+   const sideWidth=Math.max(1,cellWidth-sideStart-pad-.5);
+   const sideTop=Math.max(dateTop,pad);
+   const sideHeight=Math.max(1,cellHeight-sideTop-pad-.6);
+   const common={dateTop,dateLeft,inline,leading:denseLeading,rowGap:.2,colGap:0};
+   const side={...common,shift:sideStart-dateLeft,down:sideTop-dateTop,width:sideWidth,space:sideHeight};
    modes=[{name:'normal',width,space:free,inline,leading,rowGap:px(rs.rowGap)+.09,colGap:0},
-          {...common,name:'tight',width:denseWidth,space:denseHeight-dateSize-.35},
-          {...common,name:'beside',width:sideWidth,space:denseHeight},
-          {...common,name:'packed',width:sideWidth,space:denseHeight,inline:true,colGap:Math.max(1,cellBox.width*.038)+.15}];
+          {...common,name:'tight',shift:denseStart-dateLeft,down:0,width:tightWidth,space:innerBottom-dateBottom-pad-.7},
+          {...side,name:'beside'},
+          {...side,name:'packed',down:pad-dateTop,space:Math.max(1,cellHeight-2*pad-.6),inline:true,colGap:Math.max(1,cellBox.width*.038)+.55}];
   }
   const attempt=(mode,scale)=>{
    const options=font.map(k=>measured(k,mode.width,scale,mode.leading,!mode.inline));
@@ -304,7 +333,7 @@ function fitCalendarLabels(root){
    return labels?{mode,scale,labels}:null;
   };
   // Prefer the familiar arrangement where it fits. On crowded days first
-  // reclaim padding, then put the date beside the labels instead of hiding one.
+  // reclaim padding, then use space beside the date instead of hiding a label.
   let fit=null;
   for(const scale of [1,.94,.87,.79,.69]){
    for(const mode of modes){if(mode.name==='packed'&&scale>.79)continue;fit=attempt(mode,scale);if(fit)break;}
@@ -326,13 +355,23 @@ function fitCalendarLabels(root){
  });
  for(const {cell,row,items,font,fit:{mode,scale,labels}} of updates){
   cell.dataset.labelMode=mode.name;
-  if(mode.pad!==undefined){
-   cell.style.setProperty('--dense-pad',mode.pad+'px');
-   cell.style.setProperty('--dense-number',mode.dateSize+'px');
-   cell.style.setProperty('--dense-number-space',mode.dateSpace+'px');
+  if(mode.dateTop!==undefined){
+   cell.style.setProperty('--date-top',mode.dateTop+'px');
+   cell.style.setProperty('--date-left',mode.dateLeft+'px');
+   row.style.setProperty('--dense-shift',mode.shift+'px');
+   row.style.setProperty('--dense-down',mode.down+'px');
+   row.style.setProperty('--dense-width',mode.width+'px');
   }
   if(mode.inline)row.style.setProperty('--dense-col-gap',Math.max(0,mode.colGap-.15)+'px');
+  let positions;
+  if(mode.name==='packed'){
+   // Use the fitted line plan rather than asking flexbox to wrap it again.
+   // Slight glyph/advance rounding must not send the last entry to a new row.
+   positions=[];
+   row.style.setProperty('--packed-label-height',occupied(labels,mode.width,mode.rowGap,mode.colGap,true,positions)+'px');
+  }
   items.forEach((label,i)=>{
+   if(positions){label.style.setProperty('--packed-label-x',positions[i].x+'px');label.style.setProperty('--packed-label-y',positions[i].y+'px');}
    label.textContent=labels[i].text;
    label.style.setProperty('--fit-scale',String(scale));
    label.style.setProperty('--fit-line',font[i].size*scale*mode.leading+'px');

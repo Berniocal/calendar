@@ -39,7 +39,7 @@
 .sheet.design-elegant .cal-heading{border-bottom:.08cqi solid var(--paper-accent);margin-bottom:.7cqi}
 .sheet.design-bold .day-label{background:var(--paper-ink);color:#fff;font-weight:800}
 .sheet.design-bold .day-label.weekend{color:#fff}
-.sheet.design-bold .datecell .date-number{font-size:1.2em;font-weight:800}
+.sheet.design-bold .datecell .date-number{font-size:min(1.2em,var(--date-number-limit,1000px));font-weight:800}
 .sheet.design-bold .cal-heading .month{font-size:calc(7cqi * var(--cal-scale,1));font-weight:800;text-transform:uppercase}
 .sheet.design-bold .week-day .week-no{font-weight:900}
 .calendar-style-sample{display:flex;flex-direction:column;justify-content:space-between;height:68px;padding:8px 9px;border-radius:6px;background:#f6f7f9;color:#334a5d;line-height:1.1;text-align:left}
@@ -53,7 +53,7 @@
 .calendar-help{font-size:11px;line-height:1.5;color:#7b8997;margin-top:8px}
 /* Legible name-days and holidays on every print format. A3 has more actual physical
    space, so date labels keep approximately A4-size type instead of scaling up. */
-.sheet .datecell .date-number{flex-shrink:0}
+.sheet .datecell .date-number{flex-shrink:0;font-size:min(1em,var(--date-number-limit,1000px))}
 .sheet .datecell .day-extras{flex:0 1 auto;min-height:0;gap:.18cqi;overflow:hidden}
 .sheet .datecell .day-extra{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
@@ -83,7 +83,7 @@
 .sheet.kind-monthly.orientation-landscape .cal-heading{padding-bottom:.85cqi}
 .sheet.kind-monthly.orientation-landscape .cal-heading .month{font-size:4.6cqi}
 .sheet.style-split .datecell .day-extra{font-size:calc(.81cqi * var(--cal-scale,1) * var(--event-density,1))}
-.sheet.style-split .datecell .date-number{font-size:.88em}
+.sheet.style-split .datecell .date-number{font-size:min(.88em,var(--date-number-limit,1000px))}
 
 /* Independent text-size controls for each type of calendar entry.
    These apply to screen preview and the full-size print/PDF layout alike. */
@@ -106,11 +106,14 @@
 .sheet .week-details{align-self:stretch;justify-content:center;min-height:0}
 .sheet .week-day[data-label-mode] .day-extras{overflow:visible;max-height:none}
 .sheet .week-day[data-label-mode="tight"] .day-extras{gap:.15px var(--dense-col-gap,.4px)}
-.sheet .datecell:is([data-label-mode="tight"],[data-label-mode="beside"],[data-label-mode="packed"]){padding:var(--dense-pad);gap:.15px}
-.sheet .datecell:is([data-label-mode="tight"],[data-label-mode="beside"],[data-label-mode="packed"]) .date-number{font-size:var(--dense-number);line-height:1}
-.sheet .datecell:is([data-label-mode="tight"],[data-label-mode="beside"],[data-label-mode="packed"]) .day-extras{gap:.10px}
-.sheet .datecell:is([data-label-mode="beside"],[data-label-mode="packed"]){padding-left:calc(var(--dense-pad) + var(--dense-number-space))}
-.sheet .datecell:is([data-label-mode="beside"],[data-label-mode="packed"]) .date-number{position:absolute;top:var(--dense-pad);left:var(--dense-pad)}
+/* The number stays pinned to its original font and inset in all modes.
+   Only the labels may reclaim padding or flow next to the number. */
+.sheet .datecell[data-label-mode="tight"]{gap:.15px}
+.sheet .datecell:is([data-label-mode="tight"],[data-label-mode="beside"],[data-label-mode="packed"]) .day-extras{
+ margin-left:var(--dense-shift,0px);margin-top:var(--dense-down,0px);
+ width:var(--dense-width,100%);gap:.10px
+}
+.sheet .datecell:is([data-label-mode="beside"],[data-label-mode="packed"]) .date-number{position:absolute;top:var(--date-top);left:var(--date-left)}
 /* Avoid needlessly tiny default text on small paper sizes. The fitted scale
    can still adapt individual crowded days without changing other squares. */
 #printRoot{--label-print-min:8px}
@@ -122,8 +125,8 @@
 }
 /* In very short squares, compact entries can share a line instead of
    becoming too small to read. The date stays in its own gutter. */
-.sheet .datecell[data-label-mode="packed"] .day-extras{flex-flow:row wrap;gap:.10px var(--dense-col-gap,2px)}
-.sheet .datecell[data-label-mode="packed"] .day-extra{width:max-content}
+.sheet .datecell[data-label-mode="packed"] .day-extras{position:relative;height:var(--packed-label-height)}
+.sheet .datecell[data-label-mode="packed"] .day-extra{position:absolute;top:var(--packed-label-y);left:var(--packed-label-x);width:max-content}
 /* Landscape weekly rows are limited by the short side of the paper, not by
    its width: large panels must not spend that space on vertical padding. */
 .sheet.kind-weekly.orientation-landscape{--short-cqi:min(1cqi,calc(1.35cqi / var(--page-ratio,1)))}
