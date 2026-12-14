@@ -111,9 +111,9 @@ function dayItems(d,s){const items=nameOfDay(d,s);const events=buildYear(d.getUT
   items.push(item);
  }return items.sort((a,b)=>dayOrder[a.kind]-dayOrder[b.kind])}
 const shortCs={
-  'Nový rok / Den obnovy samostatného českého státu':['Nový rok / Den ČR','Nový rok / ČR'],
+  'Nový rok / Den obnovy samostatného českého státu':['Nový rok / Obnova ČR'],
   'Den vzniku samostatného československého státu':['Vznik Československa','Vznik ČSR','ČSR 1918'],
-  'Den boje za svobodu a demokracii a Mezinárodní den studentstva':['Svoboda a demokracie','Den svobody'],
+  'Den boje za svobodu a demokracii a Mezinárodní den studentstva':['Svoboda, demokracie / Den studentstva','Svoboda, demokr. / Studenti'],
   'Den upálení mistra Jana Husa':['Den mistra Jana Husa','Jan Hus'],
   'Den památky obětí komunistického režimu':'Oběti komunismu',
   'Den památky obětí holocaustu':'Oběti holocaustu',
@@ -125,13 +125,15 @@ const shortCs={
   'Den veteránů USA':['Veteráni USA','Vet. USA'],
   'Mezinárodní den žen':'MDŽ',
   'Den české státnosti':'Státnost ČR',
-  'Nanebevzetí Panny Marie':'Nanebevzetí',
-  'Nanebevstoupení Páně':'Nanebevstoupení',
+  'Cyril a Metoděj':'Cyril, Metoděj',
+  '1. neděle adventní':'1. neděle adventu',
+  'Nanebevzetí Panny Marie':'Nanebevzetí P. Marie',
+  'Nanebevstoupení Páně':['Vstoupení Páně','Nanebevst. Páně'],
   'Velikonoční pondělí':'Velik. pondělí',
   'Velikonoční neděle':'Velik. neděle',
   'Boží hod velikonoční':'Boží hod velik.',
   '2. svátek vánoční':['2. sv. vánoční','2. sv. Vánoc'],
-  'Kolumbův den / Den původních obyvatel':'Kolumbův den',
+  'Kolumbův den / Den původních obyvatel':['Kolumbův den / Původní obyvatelé','Kolumbus / Původní obyv.'],
   'Nový rok USA (náhradní den)':'Nový rok USA (náhr.)',
   'Den nezávislosti USA (náhradní den)':'Nezávislost USA (náhr.)',
   'Vánoce USA (náhradní den)':'Vánoce USA (náhr.)',
@@ -139,18 +141,22 @@ const shortCs={
   'Juneteenth USA (náhradní den)':'Juneteenth USA (náhr.)'
  };
 const shortEn={
+  'International Women’s Day':'Women’s Day',
+  'International Day of Families':'Families Day',
+  'Assumption of Mary':'Mary’s Assumption',
+  'Constitution Day':'US Constitution',
+  'Czechoslovak Independence Day':['Czechoslovak Independence','Czechoslovakia 1918','ČSR 1918'],
   'Juneteenth National Independence Day':'Juneteenth',
   'Washington’s Birthday (Presidents’ Day)':'Presidents’ Day',
   'Martin Luther King Jr. Day':'MLK Day',
-  'Columbus Day / Indigenous Peoples’ Day':'Columbus Day',
+  'Columbus Day / Indigenous Peoples’ Day':'Columbus / Indigenous Peoples’ Day',
   'New Year’s Day (observed)':'New Year’s (obs.)',
   'Independence Day (observed)':'Independence Day (obs.)',
   'Christmas Day (observed)':'Christmas (obs.)',
   'Veterans Day (observed)':'Veterans (obs.)',
   'Juneteenth (observed)':'Juneteenth (obs.)',
-  'Struggle for Freedom and Democracy and International Students’ Day':'Freedom & Democracy',
-  'Czechoslovak Independence Day':'Czechoslovak Day',
-  'New Year / Czech Restoration Day':'New Year (CZ)',
+  'Struggle for Freedom and Democracy and International Students’ Day':['Freedom & Democracy / Students’ Day','Freedom, Democracy / Students'],
+  'New Year / Czech Restoration Day':'New Year / Czech Restoration',
   'Jan Palach Remembrance Day':'Jan Palach Day',
   'Holocaust Remembrance Day':'Holocaust Memorial',
   'Prague Uprising Remembrance':'Prague Uprising',
@@ -169,113 +175,168 @@ function labelOptions(item,s){
 function extraHTML(d,s,esc,weekly=false){
  const items=dayItems(d,s);if(!items.length)return '';
  const title=items.map(x=>x.title).join(' • ');
- return `<span class="day-extras${weekly?' week-extras':''}" title="${esc(title)}">${items.map(item=>`<span class="day-extra ${item.kind}" title="${esc(item.title)}"${weekly?'':` data-labels="${esc(JSON.stringify(labelOptions(item,s)))}"`}>${esc(item.text)}</span>`).join('')}</span>${weekly?'':'<span class="more-events-counter" hidden></span>'}`;
+ return `<span class="day-extras${weekly?' week-extras':''}" title="${esc(title)}">${items.map(item=>`<span class="day-extra ${item.kind}" title="${esc(item.title)}" data-labels="${esc(JSON.stringify(labelOptions(item,s)))}">${esc(item.text)}</span>`).join('')}</span>`;
 }
 
 let labelCanvas;
 const px=value=>Number.parseFloat(value)||0;
-function labelTextShapes(choices,font,measure,width){
- const fits=str=>measure(str)<=width;
+function labelTextShapes(choices,font,measure,width,wrap=true){
  const shapes=[];
  for(const text of choices){
-  if(fits(text)){shapes.push({text,lines:1});continue;}
+  const one=measure(text);
+  if(one<=width){shapes.push({text,width:one,height:font.line});continue;}
+  if(!wrap)continue;
   const words=text.split(/\s+/);
-  // Avoid a hyphen or a one-letter preposition left hanging on the first line.
-  const breaks=words.flatMap((word,i)=>{
-   if(i===words.length-1||/^[a-zá-ž]$/i.test(word)||word==='/')return [];
-   const top=words.slice(0,i+1).join(' '),bottom=words.slice(i+1).join(' ');
-   return fits(top)&&fits(bottom)?[{top,bottom,balance:Math.abs(measure(top)-measure(bottom))}]:[];
-  }).sort((a,b)=>a.balance-b.balance);
-  if(breaks.length)shapes.push({text:breaks[0].top+'\n'+breaks[0].bottom,lines:2});
- }
- // For unknown long labels, trim at a word boundary before trimming a word.
- // Do not prefer an ellipsis over a whole name that already fits.
- if(!shapes.some(x=>x.lines===1)){
-  const text=choices.at(-1).replace(/^(?:den|mezinárodní den|day of)\s+/i,'');
-  const words=text.split(/\s+/);
-  let length=words.length-1;
-  while(length>0&&!fits(words.slice(0,length).join(' ')+'…'))length--;
-  let result=length?words.slice(0,length).join(' ')+'…':'';
-  if(!result){
-   const chars=Array.from(words[0]);
-   while(chars.length>=3&&!fits(chars.join('')+'…'))chars.pop();
-   if(chars.length>=3)result=chars.join('')+'…';
+  // Find the fewest complete lines that fit. Narrow Split pages often
+  // have vertical space available even when two lines are not enough.
+  const breaks=Array(words.length+1).fill(null);
+  breaks[words.length]={lines:[],width:0,cost:0};
+  for(let i=words.length-1;i>=0;i--){
+   for(let j=i;j<words.length;j++){
+    const line=words.slice(i,j+1).join(' '),len=measure(line);
+    if(len>width)break;
+    const rest=breaks[j+1];if(!rest||rest.lines.length>=4)continue;
+    const weakBreak=j+1<words.length&&(/^[a-zá-ž]$/i.test(words[j])||words[j]==='/');
+    const cost=rest.cost+(width-len)**2+(weakBreak?width**2:0);
+    const option={lines:[line,...rest.lines],width:Math.max(len,rest.width),cost};
+    const best=breaks[i];
+    if(!best||option.lines.length<best.lines.length||option.lines.length===best.lines.length&&cost<best.cost)breaks[i]=option;
+   }
   }
-  if(result)shapes.push({text:result,lines:1,clipped:true});
+  const split=breaks[0];
+  if(split)shapes.push({text:split.lines.join('\n'),width:split.width,height:split.lines.length*font.line});
  }
- return shapes.map(x=>({...x,height:x.lines*font.line,clipped:x.clipped===true}));
+ return shapes;
 }
-function fitMonthlyLabels(root){
- const rows=[...root.querySelectorAll('.datecell .day-extras')];
+// In a grid, entries stack. In a weekly view they can share a line.
+function occupied(shapes,width,rowGap,colGap,inline){
+ if(!shapes.length)return 0;
+ if(!inline)return shapes.reduce((h,x)=>h+x.height,0)+rowGap*(shapes.length-1);
+ let height=0,col=0,row=0;
+ for(const x of shapes){
+  if(col&&col+colGap+x.width>width){height+=row+rowGap;col=0;row=0;}
+  col+=(col?colGap:0)+x.width;row=Math.max(row,x.height);
+ }
+ return height+row;
+}
+function chooseLabels(options,{width,space,rowGap,colGap,inline}){
+ if(options.some(list=>!list.length))return null;
+ const height=shapes=>occupied(shapes,width,rowGap,colGap,inline);
+ // Plan space for every entry before spending spare space on its long form.
+ const score=(a,b)=>inline?a.width-b.width:a.height-b.height;
+ const picked=options.map(list=>list.reduce((best,x)=>score(x,best)<0?x:best));
+ if(height(picked)>space)return null;
+ for(let i=0;i<picked.length;i++){
+  const minimum=picked[i];
+  for(const candidate of options[i]){
+   picked[i]=candidate;
+   if(height(picked)<=space)break;
+   picked[i]=minimum;
+  }
+ }
+ return picked;
+}
+function fitCalendarLabels(root){
+ const rows=[...root.querySelectorAll('.datecell .day-extras,.week-details .day-extras')];
  if(!rows.length)return;
  labelCanvas??=document.createElement('canvas').getContext('2d');
  if(!labelCanvas)return;
- const cache=new Map(),scaleSteps=[1,.89,.78];
- const measured=(label,k,width,scale)=>{
-  const font={size:k.size*scale,line:k.line*scale};
-  const key=JSON.stringify([label.dataset.labels,k.fontFamily,k.fontWeight,k.fontStyle,k.letterSpacing,width,font.size,font.line]);
-  if(cache.has(key))return cache.get(key);
-  labelCanvas.font=`${k.fontStyle} ${k.fontWeight} ${font.size}px ${k.fontFamily}`;
-  const measure=str=>labelCanvas.measureText(str).width+px(k.letterSpacing)*Array.from(str).length;
-  const shapes=labelTextShapes(JSON.parse(label.dataset.labels),font,measure,width);
-  cache.set(key,shapes);return shapes;
- };
- const numberFor=(items,options,space,gap,scale)=>{
-  const shown=[];
-  let used=0;
-  for(let i=0;i<items.length;i++){
-   const choices=options[i];if(!choices.length)break;
-   // Fit the greatest possible prefix first; then use spare room to show
-   // longer, more informative spellings in priority order.
-   const minimum=choices.reduce((a,b)=>!a||b.height<a.height?b:a,null);
-   const extra=(i?gap:0)+minimum.height;
-   if(used+extra>space+.05)break;
-   used+=extra;shown.push(minimum);
-  }
-  const compactCount=shown.length;
-  for(let i=0;i<compactCount;i++){
-   const current=shown[i];
-   const better=options[i].find(x=>used-current.height+x.height<=space+.05);
-   if(better){shown[i]=better;used+=better.height-current.height;}
-  }
-  return {shown,scale,clipped:shown.filter(e=>e.clipped).length};
- };
- // Read layout before writing any labels to avoid a reflow for every day.
- const updates=rows.flatMap(row=>{
-  const cell=row.parentElement, number=cell.querySelector('.date-number'), note=cell.querySelector('.note');
-  const box=cell.getBoundingClientRect();if(!(box.width>0&&box.height>0)||!number)return [];
-  const cs=getComputedStyle(cell),gap=px(getComputedStyle(row).rowGap),cellGap=px(cs.rowGap);
-  const width=box.width-px(cs.paddingLeft)-px(cs.paddingRight)-px(cs.borderLeftWidth)-px(cs.borderRightWidth)-.45;
-  const free=box.bottom-px(cs.paddingBottom)-px(cs.borderBottomWidth)-number.getBoundingClientRect().bottom-cellGap-.35;
-  const withNote=note?free-px(getComputedStyle(note).lineHeight)-px(getComputedStyle(note).marginTop)-cellGap:free;
-  const items=[...row.querySelectorAll('.day-extra')],css=items.map(label=>{
-   const style=getComputedStyle(label),oldScale=Number(label.style.getPropertyValue('--fit-scale'))||1;
-   const size=px(style.fontSize)/oldScale;
-   return {size,line:size*1.18,fontFamily:style.fontFamily,fontWeight:style.fontWeight,fontStyle:style.fontStyle,letterSpacing:style.letterSpacing};
-  });
-  let chosen=null;
-  for(const scale of scaleSteps){
-   const options=items.map((label,i)=>measured(label,css[i],width,scale));
-   let fit=numberFor(items,options,free,gap,scale);
-   if(note){const reserved=numberFor(items,options,withNote,gap,scale);if(reserved.shown.length===fit.shown.length&&reserved.clipped<=fit.clipped)fit=reserved;}
-   if(!chosen||fit.shown.length>chosen.shown.length||fit.shown.length===chosen.shown.length&&fit.clipped<chosen.clipped)chosen=fit;
-   if(fit.shown.length===items.length&&fit.clipped===0)break;
-  }
-  return [{cell,items,chosen,counter:row.nextElementSibling}];
+ const records=rows.map(row=>{
+  const inline=row.classList.contains('week-extras');
+  const cell=row.closest('.datecell,.week-day');
+  const items=[...row.querySelectorAll('.day-extra')];
+  // Measure the unfitted geometry again after a resize or font change.
+  delete cell.dataset.labelMode;
+  for(const label of items){label.style.removeProperty('--fit-scale');label.style.removeProperty('--fit-line');}
+  return {row,inline,cell,items};
  });
- for(const {cell,items,chosen,counter} of updates){
-  cell.dataset.labelsFitted='true';
-  items.forEach((label,i)=>{
-   const fit=chosen.shown[i];
-   label.hidden=!fit;
-   if(fit){label.textContent=fit.text;label.style.setProperty('--fit-scale',String(chosen.scale));}
-  });
-  if(counter?.classList.contains('more-events-counter')){
-   const hidden=items.slice(chosen.shown.length);
-   counter.hidden=!hidden.length;
-   counter.textContent=hidden.length?`+${hidden.length}`:'';
-   counter.title=hidden.map(x=>x.title).join(' • ');
+ const shapesCache=new Map();
+ const measure=(k,size,str)=>{
+  labelCanvas.font=`${k.fontStyle} ${k.fontWeight} ${size}px ${k.fontFamily}`;
+  return labelCanvas.measureText(str).width+px(k.letterSpacing)*Array.from(str).length;
+ };
+ const measured=(k,width,scale,leading,wrap)=>{
+  const size=k.size*scale,line=size*leading;
+  const key=JSON.stringify([k.choices,k.fontFamily,k.fontWeight,k.fontStyle,k.letterSpacing,width,size,line,wrap]);
+  if(shapesCache.has(key))return shapesCache.get(key);
+  const shapes=labelTextShapes(k.choices,{line},str=>measure(k,size,str),width,wrap);
+  shapesCache.set(key,shapes);
+  return shapes;
+ };
+ const fontInfo=label=>{
+  const k=getComputedStyle(label);
+  return {size:px(k.fontSize),fontFamily:k.fontFamily,fontWeight:k.fontWeight,fontStyle:k.fontStyle,letterSpacing:k.letterSpacing};
+ };
+ const updates=records.flatMap(({row,inline,cell,items})=>{
+  const cellBox=cell.getBoundingClientRect();
+  if(!(cellBox.width>0&&cellBox.height>0))return [];
+  const cs=getComputedStyle(cell), rs=getComputedStyle(row);
+  const note=cell.querySelector(inline?'.week-note':'.note');
+  const num=cell.querySelector(inline?'.week-no':'.date-number');
+  const nk=fontInfo(num), font=items.map(label=>({...fontInfo(label),choices:JSON.parse(label.dataset.labels)}));
+  const leading=1.18,denseLeading=1.08;
+  const allowance=note?px(getComputedStyle(note).lineHeight)+px(getComputedStyle(note).marginTop)+px(cs.rowGap):0;
+  let modes;
+  if(inline){
+   const box=row.parentElement.getBoundingClientRect();
+   const width=Math.max(1,box.width-.65), space=Math.max(1,box.height-.7);
+   modes=[{name:'normal',width,space,inline,leading,rowGap:px(rs.rowGap)+.08,colGap:px(rs.columnGap)+.14},
+          {name:'tight',width,space,inline,leading:denseLeading,rowGap:.23,colGap:Math.max(.4,px(rs.columnGap)*.65)+.14}];
+  }else{
+   const width=Math.max(1,cellBox.width-px(cs.paddingLeft)-px(cs.paddingRight)-px(cs.borderLeftWidth)-px(cs.borderRightWidth)-.5);
+   const free=cellBox.bottom-px(cs.paddingBottom)-px(cs.borderBottomWidth)-num.getBoundingClientRect().bottom-px(cs.rowGap)-.6;
+   const cellHeight=cellBox.height-px(cs.borderTopWidth)-px(cs.borderBottomWidth);
+   const pad=Math.min(Math.max(.36,cellHeight*.065),1.7);
+   const denseHeight=Math.max(1,cellHeight-2*pad-.6);
+   const dateSize=Math.min(nk.size*.94,denseHeight*.33);
+   const dateSpace=measure(nk,dateSize,num.textContent)+Math.max(.8,dateSize*.2);
+   const denseWidth=Math.max(width,cellBox.width-px(cs.borderLeftWidth)-px(cs.borderRightWidth)-2*pad-.5);
+   const common={pad,dateSize,dateSpace,inline,leading:denseLeading,rowGap:.2,colGap:0};
+   const sideWidth=Math.max(1,denseWidth-dateSpace);
+   modes=[{name:'normal',width,space:free,inline,leading,rowGap:px(rs.rowGap)+.09,colGap:0},
+          {...common,name:'tight',width:denseWidth,space:denseHeight-dateSize-.35},
+          {...common,name:'beside',width:sideWidth,space:denseHeight},
+          {...common,name:'packed',width:sideWidth,space:denseHeight,inline:true,colGap:Math.max(1,cellBox.width*.038)+.15}];
   }
+  const attempt=(mode,scale)=>{
+   const options=font.map(k=>measured(k,mode.width,scale,mode.leading,!mode.inline));
+   const labels=(allowance>0&&chooseLabels(options,{...mode,space:mode.space-allowance}))||chooseLabels(options,mode);
+   return labels?{mode,scale,labels}:null;
+  };
+  // Prefer the familiar arrangement where it fits. On crowded days first
+  // reclaim padding, then put the date beside the labels instead of hiding one.
+  let fit=null;
+  for(const scale of [1,.94,.87,.79,.69]){
+   for(const mode of modes){if(mode.name==='packed'&&scale>.79)continue;fit=attempt(mode,scale);if(fit)break;}
+   if(fit)break;
+  }
+  // With every built-in label enabled or tiny print cells, search for the
+  // largest working scale. There is deliberately no "show a prefix" fallback.
+  if(!fit){
+   for(const mode of modes.slice(1)){
+    let upper=.69,lower=0,best=null;
+    for(let i=0;i<16;i++){
+     const mid=(upper+lower)/2,candidate=attempt(mode,mid);
+     if(candidate){best=candidate;lower=mid;}else upper=mid;
+    }
+    if(best&&(!fit||best.scale>fit.scale))fit=best;
+   }
+  }
+  return fit?[{cell,row,items,font,fit}]:[];
+ });
+ for(const {cell,row,items,font,fit:{mode,scale,labels}} of updates){
+  cell.dataset.labelMode=mode.name;
+  if(mode.pad!==undefined){
+   cell.style.setProperty('--dense-pad',mode.pad+'px');
+   cell.style.setProperty('--dense-number',mode.dateSize+'px');
+   cell.style.setProperty('--dense-number-space',mode.dateSpace+'px');
+  }
+  if(mode.inline)row.style.setProperty('--dense-col-gap',Math.max(0,mode.colGap-.15)+'px');
+  items.forEach((label,i)=>{
+   label.textContent=labels[i].text;
+   label.style.setProperty('--fit-scale',String(scale));
+   label.style.setProperty('--fit-line',font[i].size*scale*mode.leading+'px');
+  });
  }
 }
 function hasPublicHoliday(d,s){return dayItems(d,s).some(x=>x.kind==='cz-holiday'||x.kind==='us-holiday')}
@@ -294,7 +355,7 @@ function monthTag(s,index,isoWeekStart){if(s.kind==='monthly')return pad(index+1
 const UI_EN={
  'VLASTNÍ NÁSTĚNNÝ KALENDÁŘ':'CUSTOM WALL CALENDAR','Připraveno':'Ready','↓ Projekt JSON':'↓ Project JSON','↑ Načíst projekt':'↑ Import project','▣ Exportovat PDF':'▣ Export PDF','Vzhled kalendáře':'Calendar editor',
  'Kalendář':'Calendar','Rok':'Year','Typ kalendáře':'Calendar type','Měsíční':'Monthly','Týdenní':'Weekly','Formát stránky':'Page size','Čtverec · 30 × 30 cm':'Square · 30 × 30 cm','Čtverec · 21 × 21 cm':'Square · 21 × 21 cm','Nástěnný · 30 × 42 cm':'Wall · 30 × 42 cm','Nástěnný · 21 × 30 cm':'Wall · 21 × 30 cm','Panoráma · 20 × 50 cm':'Panorama · 20 × 50 cm','Orientace':'Orientation','Na výšku':'Portrait','Na šířku':'Landscape','Název kalendáře':'Calendar title','Podtitul':'Subtitle',
- 'Styl stránky':'Page layout','Rozložení stránky a fotografií':'Photo and page layout','Rozložení fotografií a vzhled kalendářové tabulky můžete kombinovat libovolně.':'Mix any photo layout with any calendar grid design.','Klasický':'Classic','Magazín':'Magazine','Rozdělený':'Split','Minimalistický':'Minimal','Fotokoláž':'Photo collage','Plakát':'Poster','Vzhled kalendářové tabulky':'Calendar grid design','Čistý':'Clean','Moderní':'Modern','Elegantní':'Elegant','Výrazný':'Bold','Písmo':'Font','Bezpatkové':'Sans serif','Patkové':'Serif','Ozdobné':'Display','Strojopisné':'Monospace','Velikost hlavního textu':'Main text size','Velikost popisků':'Label sizes','Jmeniny':'Name days','Svátky':'Holidays','Významné dny':'Special days','Vlastní poznámky':'Personal notes','Jmeniny jsou první. Delší názvy se podle místa zkrátí. Pod +N jsou další údaje; celý seznam zobrazíte kliknutím na den.':'Name days are shown first. Long labels are shortened to fit. +N indicates more entries; click a date to see the full list.','Síla mřížky':'Grid lines','Bez čar':'No lines','Jemné':'Fine','Běžné':'Normal','Silné':'Thick',
+ 'Styl stránky':'Page layout','Rozložení stránky a fotografií':'Photo and page layout','Rozložení fotografií a vzhled kalendářové tabulky můžete kombinovat libovolně.':'Mix any photo layout with any calendar grid design.','Klasický':'Classic','Magazín':'Magazine','Rozdělený':'Split','Minimalistický':'Minimal','Fotokoláž':'Photo collage','Plakát':'Poster','Vzhled kalendářové tabulky':'Calendar grid design','Čistý':'Clean','Moderní':'Modern','Elegantní':'Elegant','Výrazný':'Bold','Písmo':'Font','Bezpatkové':'Sans serif','Patkové':'Serif','Ozdobné':'Display','Strojopisné':'Monospace','Velikost hlavního textu':'Main text size','Velikost popisků':'Label sizes','Jmeniny':'Name days','Svátky':'Holidays','Významné dny':'Special days','Vlastní poznámky':'Personal notes','Jmeniny jsou první. Všechny zapnuté svátky a významné dny se vejdou i do tisku, delší názvy se podle místa zkrátí.':'Name days are shown first. Every enabled holiday and special day fits in print; long labels can be shortened.','Síla mřížky':'Grid lines','Bez čar':'No lines','Jemné':'Fine','Běžné':'Normal','Silné':'Thick',
  'Barvy':'Colors','Zvýraznění':'Accent','Text':'Text','Pozadí':'Background','Další možnosti':'Additional options','Popisek fotografie (město)':'Photo caption (city)','Zobrazit sousední dny měsíce':'Show dates from adjacent months','Zobrazit spodní popisek':'Show footer','Jazyk a kalendářní zvyklosti':'Language and week start','Čeština (pondělí první)':'Czech (Monday first)','English (US, Sunday first)':'English (US, Sunday first)','Jmeniny, svátky a významné dny':'Names, holidays and special days','České jmeniny':'Czech name days','V USA neexistuje jednotný oficiální jmenný kalendář; americká jména jsou pouze inspirativní návrhy.':'The USA has no official universal name-day calendar. US names here are only daily inspiration.','Americká jména (neoficiální)':'American names (unofficial)','Americké federální svátky':'US federal holidays','České významné dny':'Czech special days','Americké významné dny':'US special days',
  'Katolické svátky (včetně Dušiček)':'Catholic feast days (including All Souls’ Day)',
  'České svátky a dny pracovního klidu':'Czech public holidays',
@@ -320,5 +381,5 @@ function localizeUI(s){const isUS=isEn(s);document.documentElement.lang=isUS?'en
  const txt=document.querySelector('#noteArea');if(txt)txt.placeholder=isUS?'Enter your note…':'Napište poznámku…';
 }
 function styleVars(s){const fonts={sans:"'DM Sans',Arial,sans-serif",serif:"Georgia,'Times New Roman',serif",display:"'Playfair Display',Georgia,serif",mono:"'Courier New',monospace"};const stroke={none:'0px',fine:'.055cqi',normal:'.11cqi',thick:'.22cqi'};const widths={A3:297,A4:210,A5:148,S30:300,S21:210,W30:300,W21:210,P20:200};const heights={A3:420,A4:297,A5:210,S30:300,S21:210,W30:420,W21:300,P20:500};const w=s.orientation==='landscape'?Math.max(widths[s.format]||210,heights[s.format]||297):Math.min(widths[s.format]||210,heights[s.format]||297);const density=Math.max(.65,Math.min(1,210/w));const size=k=>(Math.max(50,Math.min(200,Number(s[k])||100))/100).toFixed(2);return `--calendar-font:${fonts[s.fontFamily]||fonts.sans};--cal-scale:${(s.fontSize||100)/100};--grid-stroke:${stroke[s.gridLines]||stroke.normal};--event-density:${density.toFixed(3)};--names-scale:${size('nameFontSize')};--holidays-scale:${size('holidayFontSize')};--important-scale:${size('importantFontSize')};--notes-scale:${size('noteFontSize')};`}
-window.CalendarFeatures={monthMarkup,weekMarkup,weekStart,usWeeksInYear,pageTitle,pageLabel,monthTag,localizeUI,styleVars,dayItems,fitMonthlyLabels,easterSunday,US_NAME_POOL};
+window.CalendarFeatures={monthMarkup,weekMarkup,weekStart,usWeeksInYear,pageTitle,pageLabel,monthTag,localizeUI,styleVars,dayItems,fitCalendarLabels,easterSunday,US_NAME_POOL};
 })();

@@ -62,7 +62,6 @@
   font-size:calc(1.16cqi * var(--cal-scale,1) * var(--event-density,1));
   line-height:1.18;max-width:100%;flex-shrink:0;
 }
-.sheet .datecell .day-extra.more-events{display:block;white-space:nowrap;color:var(--paper-accent);font-weight:800}
 .sheet .week-details .day-extra{display:block;white-space:normal;overflow-wrap:anywhere;-webkit-line-clamp:unset;font-size:calc(1.35cqi * var(--cal-scale,1) * var(--event-density,1))}
 .sheet .week-details .day-extras{overflow:hidden;max-height:100%}
 #noteEvents{margin:0 0 14px;padding:11px 13px;background:#f1f5f7;border-radius:9px;font-size:12px;line-height:1.5;color:#415467}
@@ -72,10 +71,6 @@
 
 /* Use only the number of week rows actually needed by the month (4, 5 or 6). */
 .sheet .month-grid{grid-template-rows:.52fr repeat(var(--calendar-weeks,6),minmax(0,1fr))}
-.sheet .datecell .more-events-counter{position:absolute;top:.45cqi;right:.45cqi;display:block;
-  border-radius:1cqi;padding:.05cqi .35cqi;line-height:1.3;font-size:calc(.98cqi * var(--event-density,1));
-  font-weight:800;color:var(--paper-accent);background:color-mix(in srgb,var(--paper-bg) 88%,var(--paper-accent) 12%);
-  pointer-events:none}
 /* Photo-first page designs make space for a readable calendar. */
 .sheet.kind-monthly.style-editorial .photos{flex-basis:54%}
 .sheet.kind-monthly.style-poster .calendar-panel{height:58%}
@@ -101,16 +96,38 @@
 .sheet .day-extra.name-cz,.sheet .day-extra.name-us{--entry-scale:var(--names-scale,1)}
 .sheet .day-extra.cz-holiday,.sheet .day-extra.us-holiday{--entry-scale:var(--holidays-scale,1)}
 .sheet .day-extra.cz-important,.sheet .day-extra.us-important,.sheet .day-extra.cz-catholic{--entry-scale:var(--important-scale,1)}
-.sheet .datecell .day-extra{font-size:calc(1.16cqi * var(--event-density,1) * var(--entry-scale,1))}
-.sheet .week-details .day-extra{font-size:calc(1.35cqi * var(--event-density,1) * var(--entry-scale,1))}
-.sheet.style-split .datecell .day-extra{font-size:calc(.81cqi * var(--event-density,1) * var(--entry-scale,1))}
 .sheet .datecell .note{font-size:calc(1.12cqi * var(--notes-scale,1))}
 .sheet .week-details .week-note{font-size:calc(1.5cqi * var(--notes-scale,1))}
 
-/* Fitted month labels use explicit (measured) hard breaks. Neither the cell nor
-   a lower-priority note should silently clip an approved name/holiday line. */
-.sheet .datecell[data-labels-fitted] .day-extras{flex:0 0 auto;overflow:hidden}
-.sheet .datecell[data-labels-fitted] .day-extra{display:block;white-space:pre;-webkit-line-clamp:unset;hyphens:none;overflow-wrap:normal}
-.sheet .datecell .day-extra[hidden],.sheet .datecell .more-events-counter[hidden]{display:none}
-.sheet .datecell .day-extra{font-size:calc(1.16cqi * var(--event-density,1) * var(--entry-scale,1) * var(--fit-scale,1))}
-.sheet.style-split .datecell .day-extra{font-size:calc(.81cqi * var(--event-density,1) * var(--entry-scale,1) * var(--fit-scale,1))}
+/* Keep all enabled name-days and events printable in the grid, with actual
+   line breaks instead of CSS clamping or a tap-to-reveal overflow counter. */
+.sheet .datecell[data-label-mode] .day-extras{flex:0 0 auto;overflow:visible}
+.sheet [data-label-mode] .day-extra{display:block;white-space:pre;-webkit-line-clamp:unset;hyphens:none;overflow-wrap:normal;overflow:visible;line-height:var(--fit-line,1.18)}
+.sheet .week-details{align-self:stretch;justify-content:center;min-height:0}
+.sheet .week-day[data-label-mode] .day-extras{overflow:visible;max-height:none}
+.sheet .week-day[data-label-mode="tight"] .day-extras{gap:.15px var(--dense-col-gap,.4px)}
+.sheet .datecell:is([data-label-mode="tight"],[data-label-mode="beside"],[data-label-mode="packed"]){padding:var(--dense-pad);gap:.15px}
+.sheet .datecell:is([data-label-mode="tight"],[data-label-mode="beside"],[data-label-mode="packed"]) .date-number{font-size:var(--dense-number);line-height:1}
+.sheet .datecell:is([data-label-mode="tight"],[data-label-mode="beside"],[data-label-mode="packed"]) .day-extras{gap:.10px}
+.sheet .datecell:is([data-label-mode="beside"],[data-label-mode="packed"]){padding-left:calc(var(--dense-pad) + var(--dense-number-space))}
+.sheet .datecell:is([data-label-mode="beside"],[data-label-mode="packed"]) .date-number{position:absolute;top:var(--dense-pad);left:var(--dense-pad)}
+/* Avoid needlessly tiny default text on small paper sizes. The fitted scale
+   can still adapt individual crowded days without changing other squares. */
+#printRoot{--label-print-min:8px}
+.sheet .datecell .day-extra{--label-base-size:1.16cqi}
+.sheet.style-split .datecell .day-extra{--label-base-size:.81cqi}
+.sheet .week-details .day-extra{--label-base-size:1.35cqi}
+.sheet .datecell .day-extra,.sheet.style-split .datecell .day-extra,.sheet .week-details .day-extra{
+ font-size:calc(max(calc(var(--label-base-size) * var(--event-density,1)),var(--label-print-min,0px)) * var(--entry-scale,1) * var(--fit-scale,1))
+}
+/* In very short squares, compact entries can share a line instead of
+   becoming too small to read. The date stays in its own gutter. */
+.sheet .datecell[data-label-mode="packed"] .day-extras{flex-flow:row wrap;gap:.10px var(--dense-col-gap,2px)}
+.sheet .datecell[data-label-mode="packed"] .day-extra{width:max-content}
+/* Landscape weekly rows are limited by the short side of the paper, not by
+   its width: large panels must not spend that space on vertical padding. */
+.sheet.kind-weekly.orientation-landscape{--short-cqi:min(1cqi,calc(1.35cqi / var(--page-ratio,1)))}
+.sheet.kind-weekly.orientation-landscape .calendar-panel{padding-block:calc(2.5 * var(--short-cqi))}
+.sheet.kind-weekly.orientation-landscape .cal-heading{padding-bottom:calc(1.45 * var(--short-cqi))}
+.sheet.kind-weekly.orientation-landscape .cal-heading .month{font-size:min(calc(5.2cqi * var(--cal-scale,1)),calc(8.7cqi / var(--page-ratio,1)))}
+.sheet.kind-weekly.orientation-landscape .week-day{padding-block:calc(.44 * var(--short-cqi))}

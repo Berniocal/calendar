@@ -45,7 +45,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   #printRoot .hole-mark{display:none}
 }
 </style>
-<link rel="stylesheet" href="calendar-features.css?v=20261214-fit-labels">
+<link rel="stylesheet" href="calendar-features.css?v=20261214-all-labels">
 <style id="dynamicPageRule"></style>
 <style>
 .photo-quality{margin:8px 0 11px;padding:8px 10px;border:1px solid #e1e6eb;border-radius:8px;background:#f8fafb;color:#536477;font-size:11px;line-height:1.45}
@@ -148,7 +148,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
     <label class="field event-size-control"><span>Svátky <b id="holidayFontSizeLabel">100%</b></span><input type="range" id="holidayFontSizeInput" min="50" max="200" step="5" value="100"></label>
     <label class="field event-size-control"><span>Významné dny <b id="importantFontSizeLabel">100%</b></span><input type="range" id="importantFontSizeInput" min="50" max="200" step="5" value="100"></label>
     <label class="field event-size-control"><span>Vlastní poznámky <b id="noteFontSizeLabel">100%</b></span><input type="range" id="noteFontSizeInput" min="50" max="200" step="5" value="100"></label>
-    <p class="calendar-help">Jmeniny jsou první. Delší názvy se podle místa zkrátí. Pod +N jsou další údaje; celý seznam zobrazíte kliknutím na den.</p>
+    <p class="calendar-help">Jmeniny jsou první. Všechny zapnuté svátky a významné dny se vejdou i do tisku, delší názvy se podle místa zkrátí.</p>
    </div>
    <p class="calendar-help" id="nameDayInfo">V USA neexistuje jednotný oficiální jmenný kalendář; americká jména jsou pouze inspirativní návrhy.</p>
   </section>
@@ -206,8 +206,8 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <div class="modal-backdrop" id="noteBackdrop"><div class="modal" role="dialog" aria-modal="true"><div class="eyebrow">POZNÁMKA V KALENDÁŘI</div><h2 id="noteTitle">Den</h2><div id="noteEvents" hidden></div><p>Text se zobrazí v daném dni i v exportovaném PDF.</p><textarea id="noteArea" placeholder="Napište poznámku…" maxlength="260"></textarea><div class="modal-actions"><button class="btn" id="noteCancel">Zrušit</button><button class="btn primary" id="noteSave">Uložit poznámku</button></div></div></div>
 <input id="importFile" type="file" accept="application/json,.json" hidden>
-<script src="data/cz-names.js?v=20261214-fit-labels"></script>
-<script src="calendar-features.js?v=20261214-fit-labels"></script>
+<script src="data/cz-names.js?v=20261214-all-labels"></script>
+<script src="calendar-features.js?v=20261214-all-labels"></script>
 <script src="calendar-preview-pdf.js?v=20261214"></script>
 <script>
 (()=>{'use strict';
@@ -458,7 +458,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  }
  window.addEventListener('resize',queueQuality);
  let labelFrame=0;
- function queueLabelFit(){cancelAnimationFrame(labelFrame);labelFrame=requestAnimationFrame(()=>F.fitMonthlyLabels($('previewStage')))}
+ function queueLabelFit(){cancelAnimationFrame(labelFrame);labelFrame=requestAnimationFrame(()=>F.fitCalendarLabels($('previewStage')))}
  if(typeof ResizeObserver==='function')new ResizeObserver(queueLabelFit).observe($('previewStage'));
  else window.addEventListener('resize',queueLabelFit);
  document.fonts?.addEventListener?.('loadingdone',queueLabelFit);
@@ -511,7 +511,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
    await Promise.all([...imagePromises,fontWait]);
    root.classList.add('measuring-print');
    try{
-    F.fitMonthlyLabels(root);
+    F.fitCalendarLabels(root);
     if(preview){
      if(window.CalendarPreviewPDF)({skipped}=await window.CalendarPreviewPDF.compress(root));
      else skipped=images.length;

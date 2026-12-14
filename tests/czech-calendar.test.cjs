@@ -78,3 +78,29 @@ test('weekly and full day details also list jmeniny first', () => {
  const cell=week.match(/data-date="2027-11-11".*?<\/div>/)[0];
  assert.deepEqual([...cell.matchAll(/class="day-extra ([^"]+)"/g)].map(x=>x[1]),ordered);
 });
+
+test('all enabled entries, including namedays paired with movable holidays, reach the print grid', () => {
+ const s={...cs,year:2027,czCatholic:true,czImportant:true,usNames:true,usHolidays:true,usImportant:true,notes:{},showOther:false};
+ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ for(let month=0;month<12;month++){
+  const html=F.monthMarkup(s,month,esc,d=>d.toISOString().slice(0,10));
+  assert.doesNotMatch(html,/more-events-counter|day-extra[^>]*\bhidden\b/);
+  for(let d=new Date(Date.UTC(s.year,month,1)); d.getUTCMonth()===month; d.setUTCDate(d.getUTCDate()+1)){
+   const key=d.toISOString().slice(0,10);
+   const htmlCell=html.match(new RegExp('data-date="'+key+'".*?</div>'))[0];
+   const expected=F.dayItems(d,s);
+   assert.deepEqual([...htmlCell.matchAll(/class="day-extra ([^"]+)" title="([^"]+)"/g)].map(([,kind,title])=>[kind,title]),expected.map(x=>[x.kind,esc(x.title)]),key);
+  }
+ }
+ for(const [date,expected] of [
+  ['2027-05-06',['Radoslav','Nanebevstoupení Páně']],
+  ['2027-05-27',['Valdemar','Boží tělo']],
+  ['2027-07-05',['Metoděj','Cyril a Metoděj']],
+ ]){
+  assert.deepEqual(day(date,s).filter(x=>!x.kind.startsWith('us-')&&x.kind!=='name-us').map(x=>x.text),expected,date);
+ }
+ const november=F.monthMarkup(s,10,esc,d=>d.toISOString().slice(0,10)).match(/data-date="2027-11-17".*?<\/div>/)[0];
+ assert.match(november,/Svoboda, demokracie \/ Den studentstva/);
+ const january=F.monthMarkup(s,0,esc,d=>d.toISOString().slice(0,10)).match(/data-date="2027-01-01".*?<\/div>/)[0];
+ assert.match(january,/Nový rok \/ Obnova ČR/);
+});
