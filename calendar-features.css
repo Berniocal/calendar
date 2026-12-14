@@ -107,10 +107,10 @@
 .sheet .datecell .note{font-size:calc(1.12cqi * var(--notes-scale,1))}
 .sheet .week-details .week-note{font-size:calc(1.5cqi * var(--notes-scale,1))}
 
-/* The Czech event and name are both essential; share the available height with notes
-   only afterwards. Cap the pair in tight cells so large sliders cannot hide one line. */
-.sheet .datecell .cz-pair{flex-shrink:0}
-.sheet .datecell .pairing-label{--pair-limit:1.55cqi;font-size:min(calc(1.16cqi * var(--event-density,1) * var(--entry-scale,1)),var(--pair-limit))}
-.sheet.style-split .datecell .pairing-label{--pair-limit:.95cqi;font-size:min(calc(.81cqi * var(--event-density,1) * var(--entry-scale,1)),var(--pair-limit))}
-.sheet.kind-monthly.orientation-landscape.style-split .datecell .pairing-label{--pair-limit:.82cqi}
-.sheet .datecell:has(.cz-pair) .note{min-height:0}
+/* Fitted month labels use explicit (measured) hard breaks. Neither the cell nor
+   a lower-priority note should silently clip an approved name/holiday line. */
+.sheet .datecell[data-labels-fitted] .day-extras{flex:0 0 auto;overflow:hidden}
+.sheet .datecell[data-labels-fitted] .day-extra{display:block;white-space:pre;-webkit-line-clamp:unset;hyphens:none;overflow-wrap:normal}
+.sheet .datecell .day-extra[hidden],.sheet .datecell .more-events-counter[hidden]{display:none}
+.sheet .datecell .day-extra{font-size:calc(1.16cqi * var(--event-density,1) * var(--entry-scale,1) * var(--fit-scale,1))}
+.sheet.style-split .datecell .day-extra{font-size:calc(.81cqi * var(--event-density,1) * var(--entry-scale,1) * var(--fit-scale,1))}

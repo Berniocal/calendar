@@ -30,6 +30,9 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 @media(max-width:1200px){.workspace{grid-template-columns:255px minmax(270px,1fr) 265px}.sidebar{padding:19px 14px}.app-header{padding:0 16px}}
 @media(max-width:950px){.workspace{height:auto;min-height:unset;grid-template-columns:275px minmax(350px,1fr)}.sidebar.right{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;border-left:0;border-top:1px solid var(--line)}.sidebar.right>.sidebar-title{grid-column:1/-1}.sidebar.right .control-section{margin-bottom:12px}.preview-area{padding:26px 14px}.top-actions .label-save{display:none}}
 @media(max-width:720px){.app-header{height:auto;min-height:72px;padding:12px;flex-wrap:wrap}.workspace{display:flex;flex-direction:column}.sidebar.left,.sidebar.right{display:block;border:0;border-top:1px solid var(--line)}.sidebar.left{order:2}.sidebar.right{order:3}.preview-area{order:1;min-height:430px}.preview-stage{min-height:300px}.sheet{width:min(94vw,600px)}.top-actions{width:100%}.top-actions .btn{flex:1;font-size:11px}.brand strong{font-size:16px}.preview-caption{font-size:11px}.preview-top{margin-bottom:12px}}
+/* The preview of export pages is off-screen but has their true paper dimensions. */
+#printRoot.measuring-print{display:block!important;position:fixed;left:-20000px;top:0;width:var(--print-width);visibility:hidden;pointer-events:none}
+#printRoot.measuring-print .sheet{width:var(--print-width)!important;height:var(--print-height)!important;aspect-ratio:auto!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important}
 @page{size:A4 portrait;margin:0}
 @media print{
   html,body{background:#fff!important;margin:0!important;padding:0!important;overflow:visible!important}
@@ -42,7 +45,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   #printRoot .hole-mark{display:none}
 }
 </style>
-<link rel="stylesheet" href="calendar-features.css?v=20261214-cz-holidays">
+<link rel="stylesheet" href="calendar-features.css?v=20261214-fit-labels">
 <style id="dynamicPageRule"></style>
 <style>
 .photo-quality{margin:8px 0 11px;padding:8px 10px;border:1px solid #e1e6eb;border-radius:8px;background:#f8fafb;color:#536477;font-size:11px;line-height:1.45}
@@ -145,7 +148,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
     <label class="field event-size-control"><span>Svátky <b id="holidayFontSizeLabel">100%</b></span><input type="range" id="holidayFontSizeInput" min="50" max="200" step="5" value="100"></label>
     <label class="field event-size-control"><span>Významné dny <b id="importantFontSizeLabel">100%</b></span><input type="range" id="importantFontSizeInput" min="50" max="200" step="5" value="100"></label>
     <label class="field event-size-control"><span>Vlastní poznámky <b id="noteFontSizeLabel">100%</b></span><input type="range" id="noteFontSizeInput" min="50" max="200" step="5" value="100"></label>
-    <p class="calendar-help">Velikost jmenin, svátků, významných dnů a poznámek se nastavuje zvlášť. Při větším písmu se nadbytečné údaje schovají pod +N; celé názvy jsou dostupné po kliknutí na den.</p>
+    <p class="calendar-help">Jmeniny jsou první. Delší názvy se podle místa zkrátí. Pod +N jsou další údaje; celý seznam zobrazíte kliknutím na den.</p>
    </div>
    <p class="calendar-help" id="nameDayInfo">V USA neexistuje jednotný oficiální jmenný kalendář; americká jména jsou pouze inspirativní návrhy.</p>
   </section>
@@ -199,8 +202,8 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <div class="modal-backdrop" id="noteBackdrop"><div class="modal" role="dialog" aria-modal="true"><div class="eyebrow">POZNÁMKA V KALENDÁŘI</div><h2 id="noteTitle">Den</h2><div id="noteEvents" hidden></div><p>Text se zobrazí v daném dni i v exportovaném PDF.</p><textarea id="noteArea" placeholder="Napište poznámku…" maxlength="260"></textarea><div class="modal-actions"><button class="btn" id="noteCancel">Zrušit</button><button class="btn primary" id="noteSave">Uložit poznámku</button></div></div></div>
 <input id="importFile" type="file" accept="application/json,.json" hidden>
-<script src="data/cz-names.js?v=20261214-cz-holidays"></script>
-<script src="calendar-features.js?v=20261214-cz-holidays"></script>
+<script src="data/cz-names.js?v=20261214-fit-labels"></script>
+<script src="calendar-features.js?v=20261214-fit-labels"></script>
 <script>
 (()=>{'use strict';
  const F=window.CalendarFeatures;
@@ -449,6 +452,11 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   qualityText(s.locale==='en-US'?'Print resolution':'Rozlišení pro tisk',s.locale==='en-US'?'Checking image…':'Kontroluji fotografii…');queueQuality();
  }
  window.addEventListener('resize',queueQuality);
+ let labelFrame=0;
+ function queueLabelFit(){cancelAnimationFrame(labelFrame);labelFrame=requestAnimationFrame(()=>F.fitMonthlyLabels($('previewStage')))}
+ if(typeof ResizeObserver==='function')new ResizeObserver(queueLabelFit).observe($('previewStage'));
+ else window.addEventListener('resize',queueLabelFit);
+ document.fonts?.addEventListener?.('loadingdone',queueLabelFit);
  function render(){s.page=Math.min(Math.max(0,s.page),pagesCount()-1);const layout=layoutFor(s.page),n=slotsFor(layout);s.slot=Math.min(Math.max(0,s.slot),n-1);
   const [w,h]=sheetDims();const stage=$('previewStage');stage.innerHTML=sheetHTML(s.page);stage.style.setProperty('--page-ratio',String(w/h));stage.querySelector('.sheet').style.setProperty('--screen-max',w>=h?'820px':'600px');setupImages(stage);
   renderLayoutControls(layout);document.querySelectorAll('#kindSeg button').forEach(el=>el.classList.toggle('active',el.dataset.kind===s.kind));document.querySelectorAll('#orientationSeg button').forEach(el=>el.classList.toggle('active',el.dataset.o===s.orientation));
@@ -458,7 +466,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   $('slotList').innerHTML=Array.from({length:n},(_,i)=>{const p=getPhoto(s.page,i),fall=p.fallback||fallbackImage(p.caption,i),ratio=ratios[i]||'—';return `<button type="button" class="slot-choice ${i===s.slot?'selected':''}" data-slot="${i}" aria-label="${en?'Select photo':'Vybrat fotografii'} ${i+1}: ${attr(ratio)}" aria-pressed="${i===s.slot}" style="background-image:url('${fall}');background-size:cover;background-position:center">${imgHTML(p.src,fall)}<span>${i+1} · ${esc(ratio)}</span></button>`}).join('');setupImages($('slotList'));refreshRatios(stage.querySelector('.photo-slot.selected'),currentPhoto());
   const p=currentPhoto();$('activeSlotText').textContent=`Vybraná fotografie ${s.slot+1}`;$('cityCaption').value=p.caption||'';$('photoURL').value=p.src?.startsWith('data:')?'':(p.src||'');$('fitInput').value=p.fit||'cover';$('posX').value=String(p.x??50);$('posY').value=String(p.y??50);$('photoModes').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.mode===remoteMode));
   $('googleImages').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent((p.caption||'USA')+' skyline city photo');
-  $('previewCaption').textContent=s.locale==='en-US'?`${pagesCount()} pages · ${w} × ${h} mm · Click a photo to select it, or a date to add a note.`:`${pagesCount()} stran · ${w} × ${h} mm · Kliknutím na fotografii vyberete její pozici, kliknutím na den vložíte poznámku.`;F.localizeUI(s);syncThemeControls();watchPhotoQuality(stage);
+  $('previewCaption').textContent=s.locale==='en-US'?`${pagesCount()} pages · ${w} × ${h} mm · Click a photo to select it, or a date to add a note.`:`${pagesCount()} stran · ${w} × ${h} mm · Kliknutím na fotografii vyberete její pozici, kliknutím na den vložíte poznámku.`;F.localizeUI(s);syncThemeControls();watchPhotoQuality(stage);queueLabelFit();
  }
  function renderControls(){for(const [id,val] of [['yearInput',s.year],['formatInput',s.format],['titleInput',s.title],['subtitleInput',s.subtitle],['accentInput',s.accent],['inkInput',s.ink],['backgroundInput',s.background],['weekendInput',s.weekend],['captionInput',s.caption],['showOtherInput',s.showOther],['showFooterInput',s.footer],['fontFamilyInput',s.fontFamily],['fontSizeInput',s.fontSize],['nameFontSizeInput',s.nameFontSize],['holidayFontSizeInput',s.holidayFontSize],['importantFontSizeInput',s.importantFontSize],['noteFontSizeInput',s.noteFontSize],['gridLinesInput',s.gridLines],['czNamesInput',s.czNames],['usNamesInput',s.usNames],['czHolidaysInput',s.czHolidays],['czCatholicInput',s.czCatholic],['usHolidaysInput',s.usHolidays],['czImportantInput',s.czImportant],['usImportantInput',s.usImportant]]){const el=$(id);if(el.type==='checkbox')el.checked=!!val;else el.value=val;}F.localizeUI(s);}
  function update(k,v,full=false){s[k]=v;if(full){s.page=0;s.slot=0;$('pageSelector').dataset.cache=''}render();scheduleSave()}
@@ -478,7 +486,12 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  let sheetsToPrint='all';
  function preparePrint(which){sheetsToPrint=which;const [pw,ph]=sheetDims();$('dynamicPageRule').textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;const indexes=which==='all'?Array.from({length:pagesCount()},(_,i)=>i):[s.page];const root=$('printRoot');root.style.setProperty('--print-width',pw+'mm');root.style.setProperty('--print-height',ph+'mm');root.innerHTML=indexes.map(i=>sheetHTML(i,true)).join('');setupImages(root);
   // Wait for image decoding when possible; print itself will still work with external placeholders.
-  const images=[...root.querySelectorAll('img')];const imagePromises=images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,1800)}));Promise.all(imagePromises).then(()=>{setTimeout(()=>window.print(),100)});
+  const images=[...root.querySelectorAll('img')];const imagePromises=images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,1800)}));const fontWait=document.fonts?Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1500))]):Promise.resolve();
+  Promise.all([...imagePromises,fontWait]).then(()=>{
+   root.classList.add('measuring-print');
+   try{F.fitMonthlyLabels(root)}finally{root.classList.remove('measuring-print')}
+   setTimeout(()=>window.print(),100);
+  });
   toast(`Připraveno ${indexes.length} ${indexes.length===1?'strana':'stran'}. V tiskovém okně zvolte „Uložit jako PDF“.`)
  }
  function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}

@@ -10,7 +10,7 @@ Editor pro sestavení vlastního měsíčního nebo týdenního nástěnného ka
 - **Vlastní rozložení pro každou stránku**: ve výchozím stavu platí společné rozložení. Po zaškrtnutí lze měnit právě vybranou stránku; ostatní zdědí společný výchozí styl. Vlastní nastavení a dočasně skryté fotografie zůstávají uložené v projektu. Rozložení se respektují i při exportu do PDF, poměry stran v PDF nejsou.
 - **Prohodit měsíce**: vedle výběru měsíce. Vymění všechny fotky (i dočasně skryté), jejich ořezy, popisky a vlastní rozložení mezi dvěma měsíci. Data, poznámky a společný styl se nepřesouvají.
 - **Samostatný vzhled tabulky**: pět stylů, čtyři fonty, velikost písma, hustota mřížky a barvy. Obě nastavení lze kombinovat nezávisle.
-- **Jména a svátky**: samostatná zatržítka pro české jmeniny, americká jména, české svátky, katolické svátky (včetně Dušiček), americké federální svátky a významné dny obou zemí. České jmeniny zůstávají vedle svátku i v kompaktní měsíční tabulce. Náhradní dny se zobrazují pouze při zapnutí amerických federálních svátků.
+- **Jména a svátky**: samostatná zatržítka pro české jmeniny, americká jména, české svátky, katolické svátky (včetně Dušiček), americké federální svátky a významné dny obou zemí. Jmeniny jsou před svátky a významnými dny. Delší text v měsíční tabulce se zkrátí podle skutečného místa v náhledu i PDF; další údaje označí +N. Po kliknutí na den se zobrazí celé názvy. Náhradní dny se zobrazují pouze při zapnutí amerických federálních svátků.
 - **Export PDF**: otevřít tisk a vybrat „Uložit jako PDF“, zapnout tisk grafiky na pozadí a dodržet měřítko 100 %; možné pro jednu stránku i celý rok.
 
 ## Důležité upřesnění k USA jménům

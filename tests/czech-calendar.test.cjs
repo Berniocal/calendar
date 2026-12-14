@@ -54,13 +54,27 @@ test('the entire published Czech holiday set stays on its actual days', () => {
   assert.equal(dates.length,13);
  }
 });
-test('Czech holiday and name remain in compact monthly markup; US display is lower priority', () => {
- const s={...cs,czCatholic:true,czImportant:true,usHolidays:true,year:2027,format:'A5',style:'split',notes:{'2027-12-24':'Poznámka'},nameFontSize:200,holidayFontSize:200};
+test('compact monthly markup starts with both names, then holidays, then significant days', () => {
+ const s={...cs,czCatholic:true,czImportant:true,usNames:true,usHolidays:true,year:2027,format:'A5',style:'split',notes:{'2027-12-24':'Poznámka'},nameFontSize:200,holidayFontSize:200};
  const render = m=>F.monthMarkup(s,m,x=>x,d=>d.toISOString().slice(0,10));
  const extract = (html,date)=>html.match(new RegExp('data-date="'+date+'".*?</div>'))[0];
  const christmasEve=extract(render(11),'2027-12-24');
- assert.match(christmasEve,/class="day-extra cz-holiday pairing-label".*>Štědrý den<.*class="day-extra name-cz pairing-label".*>Adam a Eva</);
+ assert.deepEqual([...christmasEve.matchAll(/class="day-extra ([^"]+)"/g)].map(x=>x[1]),['name-cz','name-us','cz-holiday','us-holiday']);
+ assert.match(christmasEve,/title="Jmeniny: Adam a Eva"/);
+ assert.match(christmasEve,/title="Štědrý den"/);
  const souls=extract(render(10),'2027-11-02');
- assert.match(souls,/class="day-extra cz-catholic pairing-label".*>Dušičky<.*class="day-extra name-cz pairing-label".*>Tobiáš</);
+ assert.match(souls,/class="day-extra name-cz".*>Tobiáš<.*class="day-extra cz-catholic".*>Dušičky</);
  assert.doesNotMatch(souls,/has-holiday/);
+ const autumn=extract(render(9),'2027-10-28');
+ assert.match(autumn,/title="Den vzniku samostatného československého státu"/);
+ assert.match(autumn,/Vznik Československa/);
+ assert.match(autumn,/Vznik ČSR/);
+});
+test('weekly and full day details also list jmeniny first', () => {
+ const stacked={...cs,czCatholic:true,czImportant:true,usNames:true,usHolidays:true,usImportant:true};
+ const ordered=day('2027-11-11',stacked).map(x=>x.kind);
+ assert.deepEqual(ordered,['name-cz','name-us','us-holiday','cz-important']);
+ const week=F.weekMarkup({...stacked,year:2027,notes:{}},0,x=>x,d=>d.toISOString().slice(0,10),()=>new Date('2027-11-08T00:00:00Z'));
+ const cell=week.match(/data-date="2027-11-11".*?<\/div>/)[0];
+ assert.deepEqual([...cell.matchAll(/class="day-extra ([^"]+)"/g)].map(x=>x[1]),ordered);
 });
