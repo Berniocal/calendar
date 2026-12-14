@@ -14,7 +14,7 @@
 .sheet .day-extra{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:calc(1.1cqi * var(--cal-scale,1));line-height:1.22;color:var(--paper-ink);font-weight:500}
 .sheet .day-extra.name-cz,.sheet .day-extra.name-us{color:#6f7b87}
 .sheet .day-extra.cz-holiday,.sheet .day-extra.us-holiday{color:#b54d47;font-weight:800}
-.sheet .day-extra.cz-important,.sheet .day-extra.us-important{color:var(--paper-accent);font-weight:650}
+.sheet .day-extra.cz-important,.sheet .day-extra.us-important,.sheet .day-extra.cz-catholic{color:var(--paper-accent);font-weight:650}
 .sheet .datecell.has-holiday .date-number,.sheet .week-day.has-holiday .week-no{color:#b54d47}
 .sheet .datecell .note{margin-top:.18cqi;font-size:calc(1.12cqi * var(--cal-scale,1));max-height:39%;color:var(--paper-ink);font-style:italic}
 .sheet .week-details{display:flex;flex-direction:column;gap:.25cqi;flex:1;overflow:hidden;min-width:0}
@@ -100,9 +100,17 @@
 .event-size-control input[type=range]{width:100%;min-height:23px;cursor:pointer;accent-color:#426782}
 .sheet .day-extra.name-cz,.sheet .day-extra.name-us{--entry-scale:var(--names-scale,1)}
 .sheet .day-extra.cz-holiday,.sheet .day-extra.us-holiday{--entry-scale:var(--holidays-scale,1)}
-.sheet .day-extra.cz-important,.sheet .day-extra.us-important{--entry-scale:var(--important-scale,1)}
+.sheet .day-extra.cz-important,.sheet .day-extra.us-important,.sheet .day-extra.cz-catholic{--entry-scale:var(--important-scale,1)}
 .sheet .datecell .day-extra{font-size:calc(1.16cqi * var(--event-density,1) * var(--entry-scale,1))}
 .sheet .week-details .day-extra{font-size:calc(1.35cqi * var(--event-density,1) * var(--entry-scale,1))}
 .sheet.style-split .datecell .day-extra{font-size:calc(.81cqi * var(--event-density,1) * var(--entry-scale,1))}
 .sheet .datecell .note{font-size:calc(1.12cqi * var(--notes-scale,1))}
 .sheet .week-details .week-note{font-size:calc(1.5cqi * var(--notes-scale,1))}
+
+/* The Czech event and name are both essential; share the available height with notes
+   only afterwards. Cap the pair in tight cells so large sliders cannot hide one line. */
+.sheet .datecell .cz-pair{flex-shrink:0}
+.sheet .datecell .pairing-label{--pair-limit:1.55cqi;font-size:min(calc(1.16cqi * var(--event-density,1) * var(--entry-scale,1)),var(--pair-limit))}
+.sheet.style-split .datecell .pairing-label{--pair-limit:.95cqi;font-size:min(calc(.81cqi * var(--event-density,1) * var(--entry-scale,1)),var(--pair-limit))}
+.sheet.kind-monthly.orientation-landscape.style-split .datecell .pairing-label{--pair-limit:.82cqi}
+.sheet .datecell:has(.cz-pair) .note{min-height:0}

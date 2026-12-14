@@ -9,7 +9,7 @@ Editor pro sestavení vlastního měsíčního nebo týdenního nástěnného ka
 - **Rozložení stránky a fotografií**: šest stylů a šest variant Fotokoláže (jedna velká, velká vlevo nebo vpravo, panorama nahoře nebo dole, dvě panoramata). Poměry šířky k výšce se počítají pro každý rámeček podle formátu a orientace stránky a zobrazují se přehledně jako 4 : 3, 16 : 9 apod. Značka ≈ označuje, že se rámeček běžnému poměru blíží, nikoli změnu jeho rozměrů nebo ořezu.
 - **Vlastní rozložení pro každou stránku**: ve výchozím stavu platí společné rozložení. Po zaškrtnutí lze měnit právě vybranou stránku; ostatní zdědí společný výchozí styl. Vlastní nastavení a dočasně skryté fotografie zůstávají uložené v projektu. Rozložení se respektují i při exportu do PDF, poměry stran v PDF nejsou.
 - **Samostatný vzhled tabulky**: pět stylů, čtyři fonty, velikost písma, hustota mřížky a barvy. Obě nastavení lze kombinovat nezávisle.
-- **Jména a svátky**: samostatná zatržítka pro české jmeniny, americká jména, české svátky, americké federální svátky a významné dny obou zemí.
+- **Jména a svátky**: samostatná zatržítka pro české jmeniny, americká jména, české svátky, katolické svátky (včetně Dušiček), americké federální svátky a významné dny obou zemí. České jmeniny zůstávají vedle svátku i v kompaktní měsíční tabulce. Náhradní dny se zobrazují pouze při zapnutí amerických federálních svátků.
 - **Export PDF**: otevřít tisk a vybrat „Uložit jako PDF“, zapnout tisk grafiky na pozadí a dodržet měřítko 100 %; možné pro jednu stránku i celý rok.
 
 ## Důležité upřesnění k USA jménům
@@ -20,6 +20,7 @@ V USA neexistuje jednotný oficiální jmenný kalendář. Americká jména jsou
 
 - České jmeniny: [czechdatasets](https://czechdatasets.com/otevrena-data/jmeniny) (z dat Wikipedie, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). U některých vydavatelů se data jmenin mohou drobně lišit.
 - Česká státní sváteční data: [zákon č. 245/2000 Sb.](https://e-sbirka.gov.cz/eli/cz/sb/2000/245); vybrané tradiční a významné dny.
+- Katolické dny: [Liturgie.cz](https://www.liturgie.cz/temata/liturgicky-cas/liturgicky-rok), [Česká biskupská konference (Všech svatých a Dušičky)](https://www.cirkev.cz/vzpominka-na-vsechny-verne-zemrele-den-modlitby-a-nadeje_77358). Jde o výběr, ne kompletní liturgický kalendář.
 - Americké federální svátky: [U.S. Office of Personnel Management](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/). Vybrané americké kulturní a významné dny nejsou automaticky dny pracovního volna.
 
 ## Spuštění

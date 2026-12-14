@@ -27,8 +27,8 @@ add(1,1,'cz-holiday','Nový rok / Den obnovy samostatného českého státu','Ne
 add(5,1,'cz-holiday','Svátek práce','Labor Day');add(5,8,'cz-holiday','Den vítězství','Victory Day');
 add(7,5,'cz-holiday','Cyril a Metoděj','Saints Cyril and Methodius Day');add(7,6,'cz-holiday','Den upálení mistra Jana Husa','Jan Hus Day');
 add(9,28,'cz-holiday','Den české státnosti','Czech Statehood Day');add(10,28,'cz-holiday','Den vzniku samostatného československého státu','Czechoslovak Independence Day');
-add(11,17,'cz-holiday','Den boje za svobodu a demokracii','Struggle for Freedom and Democracy Day');
-add(12,24,'cz-holiday','Štědrý den','Christmas Eve');add(12,25,'cz-holiday','1. svátek vánoční','Christmas Day');add(12,26,'cz-holiday','2. svátek vánoční','St. Stephen’s Day');
+add(11,17,'cz-holiday','Den boje za svobodu a demokracii a Mezinárodní den studentstva','Struggle for Freedom and Democracy and International Students’ Day');
+add(12,24,'cz-holiday','Štědrý den','Christmas Eve');add(12,25,'cz-holiday','Boží hod vánoční','Christmas Day');add(12,26,'cz-holiday','2. svátek vánoční','St. Stephen’s Day');
 const easter=easterSunday(y);a.push(event(plusDays(easter,-2),'cz-holiday','Velký pátek','Good Friday'),event(plusDays(easter,1),'cz-holiday','Velikonoční pondělí','Easter Monday'));
 // Selected Czech cultural and memorial days; dates do not imply a public day off.
 add(1,6,'cz-important','Tři králové','Epiphany');add(1,16,'cz-important','Den památky Jana Palacha','Jan Palach Remembrance Day');
@@ -43,6 +43,23 @@ add(11,2,'cz-important','Dušičky','All Souls’ Day');add(11,11,'cz-important'
 a.push(event(easter,'cz-important','Velikonoční neděle','Easter Sunday'));
 a.push(event(nth(y,4,0,2),'cz-important','Den matek','Mother’s Day'));
 a.push(event(nth(y,5,0,3),'cz-important','Den otců','Father’s Day'));
+// Selected Roman Catholic days in the Czech calendar, distinct from public holidays.
+// On overlapping dates we reuse the same label so the optional layers do not duplicate it.
+add(1,6,'cz-catholic','Tři králové','Epiphany');
+add(2,2,'cz-catholic','Hromnice','Candlemas');
+add(8,15,'cz-catholic','Nanebevzetí Panny Marie','Assumption of Mary');
+add(11,1,'cz-catholic','Všech svatých','All Saints’ Day');
+add(11,2,'cz-catholic','Dušičky','All Souls’ Day');
+add(12,25,'cz-catholic','Boží hod vánoční','Christmas Day');
+for(const [offset,cs,en] of [
+ [-46,'Popeleční středa','Ash Wednesday'],[-7,'Květná neděle','Palm Sunday'],
+ [-3,'Zelený čtvrtek','Holy Thursday'],[-2,'Velký pátek','Good Friday'],
+ [-1,'Bílá sobota','Holy Saturday'],[0,'Boží hod velikonoční','Easter Sunday'],
+ [39,'Nanebevstoupení Páně','Ascension of the Lord'],[49,'Letnice','Pentecost'],
+ [60,'Boží tělo','Corpus Christi']
+])a.push(event(plusDays(easter,offset),'cz-catholic',cs,en));
+const adventBase=utc(y,10,27);
+a.push(event(plusDays(adventBase,(7-adventBase.getUTCDay())%7),'cz-catholic','1. neděle adventní','First Sunday of Advent'));
 // US federal holidays; public holiday is always tagged on its actual date.
 add(1,1,'us-holiday','Nový rok','New Year’s Day');
 if(y>=2021)add(6,19,'us-holiday','Juneteenth – den osvobození','Juneteenth National Independence Day');
@@ -69,32 +86,43 @@ a.push(event(plusDays(nth(y,10,1,1),1),'us-important','Volební den USA','Electi
 // Inauguration Day in presidential inauguration years, not nationwide federal holiday.
 if(y>=1900 && (y-2025)%4===0)add(1,20,'us-important','Inaugurace prezidenta USA','Inauguration Day');
 // Observed federal dates (when fixed-date US holidays fall on weekends).
-for(const [mo,da,cs,en] of [[1,1,'Nový rok (náhradní den)','New Year’s Day (observed)'],[6,19,'Juneteenth (náhradní den)','Juneteenth (observed)'],[7,4,'Den nezávislosti (náhradní den)','Independence Day (observed)'],[11,11,'Den veteránů (náhradní den)','Veterans Day (observed)'],[12,25,'Vánoce (náhradní den)','Christmas Day (observed)']]){
+for(const [mo,da,cs,en] of [[1,1,'Nový rok USA (náhradní den)','New Year’s Day (observed)'],[6,19,'Juneteenth USA (náhradní den)','Juneteenth (observed)'],[7,4,'Den nezávislosti USA (náhradní den)','Independence Day (observed)'],[11,11,'Den veteránů USA (náhradní den)','Veterans Day (observed)'],[12,25,'Vánoce USA (náhradní den)','Christmas Day (observed)']]){
  if(mo===6&&y<2021)continue;const x=utc(y,mo-1,da);const wd=x.getUTCDay();if(wd===6&&mo!==1)a.push(event(plusDays(x,-1),'us-holiday',cs,en));else if(wd===0)a.push(event(plusDays(x,1),'us-holiday',cs,en));
 }
 // In some years Jan 1 of the *following* year is observed on Dec 31 of this year.
-if(utc(y+1,0,1).getUTCDay()===6)a.push(event(utc(y,11,31),'us-holiday','Nový rok (náhradní den)','New Year’s Day (observed)'));
+if(utc(y+1,0,1).getUTCDay()===6)a.push(event(utc(y,11,31),'us-holiday','Nový rok USA (náhradní den)','New Year’s Day (observed)'));
 const m=new Map();for(const x of a){if(!m.has(x.day))m.set(x.day,[]);m.get(x.day).push(x)}cache.set(y,m);return m}
 const isEn=s=>s.locale==='en-US';
 function nameOfDay(d,s){const names=[];if(s.czNames){const cs=window.CALENDAR_CZ_NAMES?.[md(d)];if(cs)names.push({kind:'name-cz',text:isEn(s)?`CZ: ${cs}`:cs,title:isEn(s)?`Czech name day: ${cs}`:`Jmeniny: ${cs}`})}
  if(s.usNames){const y=d.getUTCFullYear(),idx=Math.floor((d-utc(y,0,1))/86400000);const name=US_NAME_POOL[idx%US_NAME_POOL.length];names.push({kind:'name-us',text:isEn(s)?`${name}*`:`US: ${name}*`,title:isEn(s)?`US name suggestion (unofficial): ${name}`:`Americké jméno dne (neoficiální): ${name}`})}return names}
 function dayItems(d,s){const items=nameOfDay(d,s);const events=buildYear(d.getUTCFullYear()).get(dayKey(d))||[];
- const active={'cz-holiday':s.czHolidays,'us-holiday':s.usHolidays,'cz-important':s.czImportant,'us-important':s.usImportant};
- for(const event of events)if(active[event.kind]){const label=isEn(s)?event.en:event.cs;items.push({kind:event.kind,text:label,title:label})}return items}
+ const active={'cz-holiday':s.czHolidays,'cz-catholic':s.czCatholic,'us-holiday':s.usHolidays,'cz-important':s.czImportant,'us-important':s.usImportant};
+ const czEvents=new Map();
+ for(const event of events)if(active[event.kind]){
+  if(event.kind.startsWith('cz-')){
+   const prior=czEvents.get(event.en);
+   if(prior?.kind==='cz-holiday'||(prior&&event.kind!=='cz-catholic'))continue;
+   if(prior)items.splice(items.indexOf(prior),1);
+  }
+  const label=isEn(s)?event.en:event.cs;
+  const item={kind:event.kind,text:label,title:event.kind==='cz-holiday'&&event.cs==='Boží hod vánoční'&&!isEn(s)?'Boží hod vánoční (1. svátek vánoční)':label};
+  if(event.kind.startsWith('cz-'))czEvents.set(event.en,item);
+  items.push(item);
+ }return items}
 function compactEventLabel(item,s){
- if(!/(holiday|important)$/.test(item.kind))return item.text;
+ if(!/(holiday|important|catholic)$/.test(item.kind))return item.text;
  const cs={
   'Nový rok / Den obnovy samostatného českého státu':'Nový rok / Den ČR',
   'Den vzniku samostatného československého státu':'Vznik Československa',
-  'Den boje za svobodu a demokracii':'Svoboda a demokracie',
+  'Den boje za svobodu a demokracii a Mezinárodní den studentstva':'Svoboda a demokracie',
   'Den upálení mistra Jana Husa':'Den mistra Jana Husa',
   'Den památky obětí komunistického režimu':'Oběti komunismu',
   'Kolumbův den / Den původních obyvatel':'Kolumbův den',
-  'Nový rok (náhradní den)':'Nový rok (náhr.)',
-  'Den nezávislosti (náhradní den)':'Nezávislost (náhr.)',
-  'Vánoce (náhradní den)':'Vánoce (náhr.)',
-  'Den veteránů (náhradní den)':'Den veteránů (náhr.)',
-  'Juneteenth (náhradní den)':'Juneteenth (náhr.)'
+  'Nový rok USA (náhradní den)':'Nový rok USA (náhr.)',
+  'Den nezávislosti USA (náhradní den)':'Nezávislost USA (náhr.)',
+  'Vánoce USA (náhradní den)':'Vánoce USA (náhr.)',
+  'Den veteránů USA (náhradní den)':'Veteráni USA (náhr.)',
+  'Juneteenth USA (náhradní den)':'Juneteenth USA (náhr.)'
  };
  const en={
   'Juneteenth National Independence Day':'Juneteenth',
@@ -106,7 +134,7 @@ function compactEventLabel(item,s){
   'Christmas Day (observed)':'Christmas (obs.)',
   'Veterans Day (observed)':'Veterans (obs.)',
   'Juneteenth (observed)':'Juneteenth (obs.)',
-  'Struggle for Freedom and Democracy Day':'Freedom & Democracy',
+  'Struggle for Freedom and Democracy and International Students’ Day':'Freedom & Democracy',
   'Czechoslovak Independence Day':'Czechoslovak Day',
   'New Year / Czech Restoration Day':'New Year (CZ)',
   'Jan Palach Remembrance Day':'Jan Palach Day',
@@ -130,13 +158,17 @@ function monthEventBudget(s,hasNote){
 }
 function extraHTML(d,s,esc,weekly=false,hasNote=false){
  const items=dayItems(d,s);if(!items.length)return '';
- const order={'cz-holiday':0,'us-holiday':0,'name-cz':1,'name-us':1,'cz-important':2,'us-important':2};
- const sorted=weekly?items:[...items].sort((a,b)=>(order[a.kind]??3)-(order[b.kind]??3));
- const budget=weekly?Infinity:monthEventBudget(s,hasNote);
- const selected=sorted.slice(0,budget);
- const more=sorted.length-selected.length;
- const title=sorted.map(x=>x.title).join(' • ');
- return `<span class="day-extras${weekly?' week-extras':''}" title="${esc(title)}">${selected.map(item=>`<span class="day-extra ${item.kind}" title="${esc(item.title)}">${esc(weekly?item.text:compactEventLabel(item,s))}</span>`).join('')} </span>${more&&!weekly?`<span class="more-events-counter" title="${esc(sorted.slice(selected.length).map(x=>x.title).join(' • '))}">+${more}</span>`:''}`;
+ const order={'cz-holiday':0,'us-holiday':0,'name-cz':1,'name-us':1,'cz-catholic':2,'cz-important':3,'us-important':3};
+ const sorted=weekly?items:[...items].sort((a,b)=>(order[a.kind]??4)-(order[b.kind]??4));
+ const name=items.find(item=>item.kind==='name-cz');
+ const czDay=['cz-holiday','cz-catholic','cz-important'].map(kind=>items.find(item=>item.kind===kind)).find(Boolean);
+ const pair=!weekly&&name&&czDay?[czDay,name]:[];
+ // Keep one Czech event together with the actual name day, even in slim cells.
+ const ordered=[...pair,...sorted.filter(item=>!pair.includes(item))];
+ const budget=weekly?Infinity:Math.max(pair.length,monthEventBudget(s,hasNote));
+ const selected=ordered.slice(0,budget),hidden=ordered.slice(selected.length);
+ const title=ordered.map(x=>x.title).join(' • ');
+ return `<span class="day-extras${weekly?' week-extras':''}${pair.length?' cz-pair':''}" title="${esc(title)}">${selected.map((item,i)=>`<span class="day-extra ${item.kind}${i<pair.length?' pairing-label':''}" title="${esc(item.title)}">${esc(weekly?item.text:compactEventLabel(item,s))}</span>`).join('')} </span>${hidden.length&&!weekly?`<span class="more-events-counter" title="${esc(hidden.map(x=>x.title).join(' • '))}">+${hidden.length}</span>`:''}`;
 }
 function hasPublicHoliday(d,s){return dayItems(d,s).some(x=>x.kind==='cz-holiday'||x.kind==='us-holiday')}
 function monthMarkup(s,month,esc,isoDate){const year=s.year,start=isEn(s)?utc(year,month,1).getUTCDay():(utc(year,month,1).getUTCDay()+6)%7;const short=isEn(s)?EN_SHORT:CS_SHORT;
@@ -155,7 +187,10 @@ const UI_EN={
  'VLASTNÍ NÁSTĚNNÝ KALENDÁŘ':'CUSTOM WALL CALENDAR','Připraveno':'Ready','↓ Projekt JSON':'↓ Project JSON','↑ Načíst projekt':'↑ Import project','▣ Exportovat PDF':'▣ Export PDF','Vzhled kalendáře':'Calendar editor',
  'Kalendář':'Calendar','Rok':'Year','Typ kalendáře':'Calendar type','Měsíční':'Monthly','Týdenní':'Weekly','Formát stránky':'Page size','Čtverec · 30 × 30 cm':'Square · 30 × 30 cm','Čtverec · 21 × 21 cm':'Square · 21 × 21 cm','Nástěnný · 30 × 42 cm':'Wall · 30 × 42 cm','Nástěnný · 21 × 30 cm':'Wall · 21 × 30 cm','Panoráma · 20 × 50 cm':'Panorama · 20 × 50 cm','Orientace':'Orientation','Na výšku':'Portrait','Na šířku':'Landscape','Název kalendáře':'Calendar title','Podtitul':'Subtitle',
  'Styl stránky':'Page layout','Rozložení stránky a fotografií':'Photo and page layout','Rozložení fotografií a vzhled kalendářové tabulky můžete kombinovat libovolně.':'Mix any photo layout with any calendar grid design.','Klasický':'Classic','Magazín':'Magazine','Rozdělený':'Split','Minimalistický':'Minimal','Fotokoláž':'Photo collage','Plakát':'Poster','Vzhled kalendářové tabulky':'Calendar grid design','Čistý':'Clean','Moderní':'Modern','Elegantní':'Elegant','Výrazný':'Bold','Písmo':'Font','Bezpatkové':'Sans serif','Patkové':'Serif','Ozdobné':'Display','Strojopisné':'Monospace','Velikost hlavního textu':'Main text size','Velikost popisků':'Label sizes','Jmeniny':'Name days','Svátky':'Holidays','Významné dny':'Special days','Vlastní poznámky':'Personal notes','Velikost jmenin, svátků, významných dnů a poznámek se nastavuje zvlášť. Při větším písmu se nadbytečné údaje schovají pod +N; celé názvy jsou dostupné po kliknutí na den.':'Adjust name days, holidays, special days and notes independently. At larger sizes, extra labels are grouped under +N; click a date to see full names.','Síla mřížky':'Grid lines','Bez čar':'No lines','Jemné':'Fine','Běžné':'Normal','Silné':'Thick',
- 'Barvy':'Colors','Zvýraznění':'Accent','Text':'Text','Pozadí':'Background','Další možnosti':'Additional options','Popisek fotografie (město)':'Photo caption (city)','Zobrazit sousední dny měsíce':'Show dates from adjacent months','Zobrazit spodní popisek':'Show footer','Jazyk a kalendářní zvyklosti':'Language and week start','Čeština (pondělí první)':'Czech (Monday first)','English (US, Sunday first)':'English (US, Sunday first)','Jmeniny, svátky a významné dny':'Names, holidays and special days','České jmeniny':'Czech name days','V USA neexistuje jednotný oficiální jmenný kalendář; americká jména jsou pouze inspirativní návrhy.':'The USA has no official universal name-day calendar. US names here are only daily inspiration.','Americká jména (neoficiální)':'American names (unofficial)','České státní svátky':'Czech public holidays','Americké federální svátky':'US federal holidays','České významné dny':'Czech special days','Americké významné dny':'US special days',
+ 'Barvy':'Colors','Zvýraznění':'Accent','Text':'Text','Pozadí':'Background','Další možnosti':'Additional options','Popisek fotografie (město)':'Photo caption (city)','Zobrazit sousední dny měsíce':'Show dates from adjacent months','Zobrazit spodní popisek':'Show footer','Jazyk a kalendářní zvyklosti':'Language and week start','Čeština (pondělí první)':'Czech (Monday first)','English (US, Sunday first)':'English (US, Sunday first)','Jmeniny, svátky a významné dny':'Names, holidays and special days','České jmeniny':'Czech name days','V USA neexistuje jednotný oficiální jmenný kalendář; americká jména jsou pouze inspirativní návrhy.':'The USA has no official universal name-day calendar. US names here are only daily inspiration.','Americká jména (neoficiální)':'American names (unofficial)','Americké federální svátky':'US federal holidays','České významné dny':'Czech special days','Americké významné dny':'US special days',
+ 'Katolické svátky (včetně Dušiček)':'Catholic feast days (including All Souls’ Day)',
+ 'České svátky a dny pracovního klidu':'Czech public holidays',
+ 'Náhradní dny patří jen k americkým federálním svátkům.':'Observed days apply only to US federal holidays.',
  'Tisk a záloha':'Printing and backup','Kliknutím na konkrétní den v náhledu můžete doplnit vlastní text.':'Click any date in the preview to add a note.','Obnovit ukázkové fotky':'Restore sample photos','Smazat poznámky':'Clear notes','ŽIVÝ NÁHLED':'LIVE PREVIEW','Fotografie':'Photos','Fotografie na stránce':'Photos on this page','▣ Vložit obrázek ze schránky':'▣ Paste image from clipboard','Vrátit ukázku':'Restore sample','Použít na všechny stránky':'Apply to all pages','Přidat obrázek':'Add an image','JPG, PNG, WEBP · nebo':'JPG, PNG, WEBP · or','zobrazuje přes iframe':'shown in an iframe','Klikněte nebo sem přetáhněte fotku':'Click or drag a photo here','NEBO ODKAZ NA WEBU':'OR WEB LINK','Adresa obrázku / stránky':'Image / page URL','Použít':'Use','Přímý obrázek':'Direct image','Iframe stránky':'Page iframe','↗ Hledat fotky na Googlu':'↗ Find images on Google','Zkusit ukázkové iframe':'Try sample iframe','Úpravy fotografie':'Photo adjustments','Popisek města / obrázku':'City / image caption','Přizpůsobení fotografie':'Image fitting','Vyplnit prostor (ořez)':'Fill (crop)','Zobrazit celou fotografii':'Show full image','Výřez vodorovně':'Horizontal crop','Výřez svisle':'Vertical crop','O kalendáři':'About this calendar','PDF: jen tato stránka':'PDF: this page only','PDF: celý kalendář':'PDF: full calendar','POZNÁMKA V KALENDÁŘI':'CALENDAR NOTE','Den':'Day','Zrušit':'Cancel','Uložit poznámku':'Save note','Fotografie se nyní zobrazuje přes iframe.':'Image is now displayed in an iframe.','Pro tisk použitelná ukázka.':'Printable sample.','Tři králové':'Epiphany','Z Obrázků Google použijte':'From Google Images choose','(nikoli odkaz na výsledky vyhledávání) nebo přímo':'(not the search result URL), or','a Ctrl+V. Weby jako Google často zakazují vložení do iframe.':'and Ctrl+V. Websites such as Google commonly block iframe embedding.','Výřez funguje při režimu obrázku. U běžných webových iframe jej řídí vložená stránka.':'Crop controls work for images. Embedded websites control their own framing.'};
 const textOriginal=new WeakMap();
 function localizeUI(s){const isUS=isEn(s);document.documentElement.lang=isUS?'en-US':'cs';document.title=isUS?'Calendar Studio — custom wall calendars':'Kalendář Studio — nástěnné kalendáře';
