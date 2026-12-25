@@ -294,7 +294,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   const choices=CalendarCollages.suggestions(ratio);
   // Only if a photo count cannot be realised in the current photo area's
   // aspect ratio, offer a modest change of the height of that area.
-  const ranges=s.kind==='monthly'&&s.orientation==='landscape'?[30,34,38,42,46]:s.kind==='monthly'?[52,48,44,40,36,32,60]:[42,50,38,54,34,58,30];
+  const ranges=s.kind==='monthly'&&s.orientation==='landscape'?[30,34,38,42,46]:s.kind==='monthly'?[52,48,44,40,36,34,35,32,60]:[42,50,38,54,34,58,30];
   for(const n of [2,3,4]){
    if(choices.some(([,p])=>p.count===n))continue;
    for(const basis of ranges){
