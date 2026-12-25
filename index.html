@@ -80,10 +80,11 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .photos.collage-fixed{display:flex;gap:0;min-width:0}
 .collage-fit-area,.collage-schematic.collage-fixed{position:relative;container-type:size;min-width:0;min-height:0}
 .collage-fit-area{flex:1}
-.collage-fit-board{position:absolute;display:block;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc(100cqh * var(--board-ratio)));aspect-ratio:var(--board-ratio)}
+.collage-fit-board{position:absolute;display:block;inset:0;--collage-half-gutter:.25cqi}
 .collage-fit-board>.collage-fit-cell{position:absolute;margin:0;padding:0;min-width:0;min-height:0}
 .collage-fit-cell>.photo-slot{width:100%;height:100%}
 .collage-schematic.collage-fixed{height:60px;display:block}
+.collage-schematic.collage-fixed .collage-fit-board{--collage-half-gutter:1px}
 .collage-schematic.collage-fixed .collage-fit-cell{display:grid;place-items:center}
 
 #slotList .slot-choice span{font-variant-numeric:tabular-nums;left:0;text-align:center;padding:3px 2px}#photoRatios{margin:0 0 8px;color:#41576b;font-variant-numeric:tabular-nums;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
@@ -219,7 +220,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 <script src="data/cz-names.js?v=20261214-aligned-names"></script>
 <script src="calendar-features.js?v=20261214-aligned-names"></script>
 <script src="calendar-preview-pdf.js?v=20261214"></script>
-<script src="calendar-collages.js?v=20261225-fixed-ratios"></script>
+<script src="calendar-collages.js?v=20261225-fill-photo-area"></script>
 <script>
 (()=>{'use strict';
  const F=window.CalendarFeatures;
@@ -347,7 +348,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   if(choices.dataset.cache!==cache){choices.dataset.cache=cache;
    const entries=Object.entries(collagePresets),groups=[
     {label:en?'Original layouts':'Původní rozložení',items:entries.filter(([,p])=>!p.rects)},
-    ...[2,3,4].map(count=>({label:en?`${count} photos · 4 : 3 / 3 : 4`:`${count} fotografie · 4 : 3 / 3 : 4`,items:entries.filter(([,p])=>p.rects&&p.count===count)}))
+    ...[2,3,4].map(count=>({label:en?`${count} photos`:`${count} fotografie`,items:entries.filter(([,p])=>p.rects&&p.count===count)}))
    ];
    choices.innerHTML=groups.map(({label,items})=>`<h5 class="collage-subheading">${esc(label)}</h5>`+items.map(([id,p])=>{const ratios=frameRatios({style:'collage',collageVariant:id});const inner=p.rects?CalendarCollages.board(id,ratios.map((_,i)=>String(i+1)),true):ratios.map((_,i)=>`<i>${i+1}</i>`).join('');return `<button type="button" class="collage-choice" data-collage="${id}"><span class="collage-schematic ${p.css}" aria-hidden="true">${inner}</span><strong>${en?p.en:p.cs}</strong><small class="layout-ratios">${esc(ratios.map((ratio,i)=>ratios.length===1?ratio:`${i+1} · ${ratio}`).join(' / '))}</small></button>`}).join('')).join('');
   }
