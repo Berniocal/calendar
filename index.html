@@ -76,6 +76,16 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .collage-schematic.mosaic{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}.collage-schematic.mosaic>:first-child{grid-row:span 2}
 .photos.collage-top,.photos.collage-bottom,.collage-schematic.collage-top,.collage-schematic.collage-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}.collage-top>:first-child,.collage-bottom>:first-child{grid-column:1/-1}.collage-top>:first-child{grid-row:1}.collage-bottom>:first-child{grid-row:2}.collage-top>:nth-child(2),.collage-top>:nth-child(3){grid-row:2}.collage-bottom>:nth-child(2),.collage-bottom>:nth-child(3){grid-row:1}
 .photos.collage-stack,.collage-schematic.collage-stack{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}.collage-schematic.collage-single{grid-template:1fr/1fr}
+.collage-subheading{grid-column:1/-1;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;margin:8px 0 0;color:#6b8193}
+.photos.collage-fixed{display:flex;gap:0;min-width:0}
+.collage-fit-area,.collage-schematic.collage-fixed{position:relative;container-type:size;min-width:0;min-height:0}
+.collage-fit-area{flex:1}
+.collage-fit-board{position:absolute;display:block;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc(100cqh * var(--board-ratio)));aspect-ratio:var(--board-ratio)}
+.collage-fit-board>.collage-fit-cell{position:absolute;margin:0;padding:0;min-width:0;min-height:0}
+.collage-fit-cell>.photo-slot{width:100%;height:100%}
+.collage-schematic.collage-fixed{height:60px;display:block}
+.collage-schematic.collage-fixed .collage-fit-cell{display:grid;place-items:center}
+
 #slotList .slot-choice span{font-variant-numeric:tabular-nums;left:0;text-align:center;padding:3px 2px}#photoRatios{margin:0 0 8px;color:#41576b;font-variant-numeric:tabular-nums;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .layout-probe{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none;width:650px}.layout-probe .sheet{width:650px;box-shadow:none}
 .preview-page-controls{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:100%}
@@ -209,6 +219,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
 <script src="data/cz-names.js?v=20261214-aligned-names"></script>
 <script src="calendar-features.js?v=20261214-aligned-names"></script>
 <script src="calendar-preview-pdf.js?v=20261214"></script>
+<script src="calendar-collages.js?v=20261225-fixed-ratios"></script>
 <script>
 (()=>{'use strict';
  const F=window.CalendarFeatures;
@@ -264,7 +275,8 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   right:{count:3,css:'collage-right',cs:'Velká vpravo',en:'Large on the right'},
   top:{count:3,css:'collage-top',cs:'Panorama nahoře',en:'Panorama on top'},
   bottom:{count:3,css:'collage-bottom',cs:'Panorama dole',en:'Panorama on bottom'},
-  stack:{count:2,css:'collage-stack',cs:'Dvě panoramata',en:'Two panoramas'}
+  stack:{count:2,css:'collage-stack',cs:'Dvě panoramata',en:'Two panoramas'},
+  ...CalendarCollages.presets
  };
  const safeCollage=v=>Object.hasOwn(collagePresets,v)?v:'left';
  const sharedLayout=()=>({style:layoutStyles.includes(s.style)?s.style:'classic',collageVariant:safeCollage(s.collageVariant)});
@@ -285,6 +297,10 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  }
  function slotsFor(layout){return layout.style==='collage'?collagePresets[layout.collageVariant].count:layout.style==='split'&&s.kind==='weekly'?2:1}
  function photoGridClass(layout){return layout.style==='collage'?' '+collagePresets[layout.collageVariant].css:layout.style==='split'&&s.kind==='weekly'?' split-mosaic':''}
+ function photosContent(layout,parts){
+  const fixed=layout.style==='collage'&&collagePresets[layout.collageVariant].rects;
+  return fixed?`<div class="collage-fit-area">${CalendarCollages.board(layout.collageVariant,parts)}</div>`:parts.join('');
+ }
  function aspectLabel(width,height){
   if(!(width>0&&height>0))return '—';
   const portrait=height>width,ratio=portrait?height/width:width/height;
@@ -308,7 +324,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   if(frameCacheKey===key)return frameCache;
   const layouts=[...layoutStyles.filter(style=>style!=='collage').map(style=>({style,collageVariant:'left'})),...Object.keys(collagePresets).map(collageVariant=>({style:'collage',collageVariant}))];
   const probe=document.createElement('div');probe.className='layout-probe';probe.setAttribute('aria-hidden','true');
-  probe.innerHTML=layouts.map(l=>`<div class="sheet style-${l.style} kind-${s.kind} orientation-${s.orientation}" style="--page-ratio:${w/h}"><div class="sheet-inner"><section class="photos${photoGridClass(l)}">${'<div class="photo-slot"></div>'.repeat(slotsFor(l))}</section><section class="calendar-panel"></section></div></div>`).join('');
+  probe.innerHTML=layouts.map(l=>`<div class="sheet style-${l.style} kind-${s.kind} orientation-${s.orientation}" style="--page-ratio:${w/h}"><div class="sheet-inner"><section class="photos${photoGridClass(l)}">${photosContent(l,Array.from({length:slotsFor(l)},()=>'<div class="photo-slot"></div>'))}</section><section class="calendar-panel"></section></div></div>`).join('');
   document.body.append(probe);
   frameCache=Object.fromEntries([...probe.children].map((sheet,i)=>{const a=sheet.getBoundingClientRect(),frames=[...sheet.querySelectorAll('.photo-slot')].map(slot=>{const b=slot.getBoundingClientRect();return [w*b.width/a.width,h*b.height/a.height]});return [layouts[i].style==='collage'?layouts[i].collageVariant:layouts[i].style,frames]}));
   probe.remove();frameCacheKey=key;return frameCache;
@@ -328,7 +344,13 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
   }
   const group=$('collageOptions'),choices=$('collageChoices');group.hidden=layout.style!=='collage';$('collageHeading').textContent=en?'Collage variants':'Varianty fotokoláže';
   const cache=frameCacheKey+':'+s.locale;
-  if(choices.dataset.cache!==cache){choices.dataset.cache=cache;choices.innerHTML=Object.entries(collagePresets).map(([id,p])=>{const ratios=frameRatios({style:'collage',collageVariant:id});return `<button type="button" class="collage-choice" data-collage="${id}"><span class="collage-schematic ${p.css}" aria-hidden="true">${ratios.map((_,i)=>`<i>${i+1}</i>`).join('')}</span><strong>${en?p.en:p.cs}</strong><small class="layout-ratios">${esc(ratios.map((ratio,i)=>ratios.length===1?ratio:`${i+1} · ${ratio}`).join(' / '))}</small></button>`}).join('')}
+  if(choices.dataset.cache!==cache){choices.dataset.cache=cache;
+   const entries=Object.entries(collagePresets),groups=[
+    {label:en?'Original layouts':'Původní rozložení',items:entries.filter(([,p])=>!p.rects)},
+    ...[2,3,4].map(count=>({label:en?`${count} photos · 4 : 3 / 3 : 4`:`${count} fotografie · 4 : 3 / 3 : 4`,items:entries.filter(([,p])=>p.rects&&p.count===count)}))
+   ];
+   choices.innerHTML=groups.map(({label,items})=>`<h5 class="collage-subheading">${esc(label)}</h5>`+items.map(([id,p])=>{const ratios=frameRatios({style:'collage',collageVariant:id});const inner=p.rects?CalendarCollages.board(id,ratios.map((_,i)=>String(i+1)),true):ratios.map((_,i)=>`<i>${i+1}</i>`).join('');return `<button type="button" class="collage-choice" data-collage="${id}"><span class="collage-schematic ${p.css}" aria-hidden="true">${inner}</span><strong>${en?p.en:p.cs}</strong><small class="layout-ratios">${esc(ratios.map((ratio,i)=>ratios.length===1?ratio:`${i+1} · ${ratio}`).join(' / '))}</small></button>`}).join('')).join('');
+  }
   for(const b of choices.querySelectorAll('[data-collage]'))b.setAttribute('aria-pressed',String(b.dataset.collage===layout.collageVariant));
  }
  function refreshRatios(slot,p,loadedImage){
@@ -403,7 +425,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer}button:disabled{
  function pageTitle(index){return F.pageTitle(s,index)}
  function monthTag(index){return F.monthTag(s,index,isoWeekStart)}
  function sheetHTML(index,print=false){const [w,h]=sheetDims(),layout=layoutFor(index);
-  const pics=Array.from({length:slotsFor(layout)},(_,i)=>photoMarkup(index,i,print)).join('');
+  const pics=photosContent(layout,Array.from({length:slotsFor(layout)},(_,i)=>photoMarkup(index,i,print)));
   const photoClass=photoGridClass(layout);
   const heading=`<header class="cal-heading"><div><div class="subtitle">${esc(s.title)}</div><div class="month">${esc(pageTitle(index))}</div></div><div><div class="year-mark">${s.year}</div><div class="mini-tag">${esc(monthTag(index))}</div></div></header>`;
   const footer=s.footer?`<footer class="cal-footer"><span>${esc(s.subtitle)}</span><span>${s.kind==='monthly'?((s.locale==='en-US'?'MONTH ':'MĚSÍC ')+String(index+1).padStart(2,'0')):((s.locale==='en-US'?'WEEK ':'TÝDEN ')+String(index+1).padStart(2,'0'))}</span></footer>`:'';

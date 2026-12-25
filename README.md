@@ -6,7 +6,7 @@ Editor pro sestavení vlastního měsíčního nebo týdenního nástěnného ka
 
 - **Kalendář**: libovolný rok 1900–2100, měsíční nebo týdenní zobrazení, běžné rozměry a orientace.
 - **Jazyk**: Čeština (týden od pondělí) / English (US) (týden od neděle). Změní se názvy dnů a měsíců, formát dat i návaznost týdnů.
-- **Rozložení stránky a fotografií**: šest stylů a šest variant Fotokoláže (jedna velká, velká vlevo nebo vpravo, panorama nahoře nebo dole, dvě panoramata). Poměry šířky k výšce se počítají pro každý rámeček podle formátu a orientace stránky a zobrazují se přehledně jako 4 : 3, 16 : 9 apod. Značka ≈ označuje, že se rámeček běžnému poměru blíží, nikoli změnu jeho rozměrů nebo ořezu.
+- **Rozložení stránky a fotografií**: šest stylů a 21 variant Fotokoláže. Šest původních variant (jedna velká, velká vlevo nebo vpravo, panorama nahoře nebo dole, dvě panoramata) zůstává beze změny. Patnáct dalších variant pro 2–4 fotografie zachovává přesné poměry 4 : 3 (na šířku) a 3 : 4 (na výšku): vedle sebe, nad sebou, velký portrét s menším portrétem a krajinou, kombinace a čtveřice. Nové varianty přizpůsobí velikost celé koláže dostupnému prostoru, bez roztahování rámečků. Poměry šířky k výšce se počítají pro každý rámeček podle formátu a orientace stránky a zobrazují se přehledně jako 4 : 3, 16 : 9 apod. Značka ≈ označuje, že se rámeček běžnému poměru blíží, nikoli změnu jeho rozměrů nebo ořezu.
 - **Vlastní rozložení pro každou stránku**: ve výchozím stavu platí společné rozložení. Po zaškrtnutí lze měnit právě vybranou stránku; ostatní zdědí společný výchozí styl. Vlastní nastavení a dočasně skryté fotografie zůstávají uložené v projektu. Rozložení se respektují i při exportu do PDF, poměry stran v PDF nejsou.
 - **Prohodit měsíce**: vedle výběru měsíce. Vymění všechny fotky (i dočasně skryté), jejich ořezy, popisky a vlastní rozložení mezi dvěma měsíci. Data, poznámky a společný styl se nepřesouvají.
 - **Samostatný vzhled tabulky**: pět stylů, čtyři fonty, velikost písma, hustota mřížky a barvy. Obě nastavení lze kombinovat nezávisle.
@@ -28,6 +28,6 @@ V USA neexistuje jednotný oficiální jmenný kalendář. Americká jména jsou
 
 Aplikace: [https://berniocal.github.io/calendar/](https://berniocal.github.io/calendar/) (po aktivaci GitHub Pages v repozitáři).
 
-GitHub Pages zapneš v **Settings → Pages → Deploy from a branch → main → /(root)**. Soubor `index.html` načítá `calendar-features.js`, `calendar-features.css` a `data/cz-names.js`; při přesouvání projektu musí zůstat všechny vedle sebe v uvedených cestách.
+GitHub Pages zapneš v **Settings → Pages → Deploy from a branch → main → /(root)**. Soubor `index.html` načítá `calendar-features.js`, `calendar-features.css`, `calendar-collages.js`, `calendar-preview-pdf.js` a `data/cz-names.js`; při přesouvání projektu musí zůstat všechny vedle sebe v uvedených cestách.
 
 Vložené obrázky a vlastní poznámky se ukládají lokálně do prohlížeče. Pro přenos mezi zařízeními použij JSON export/import.
